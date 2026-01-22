@@ -1,0 +1,54 @@
+# Environment and secrets
+.env
+.env.*
+!.env.example
+*.env.local
+
+# Python
+venv/
+env/
+.venv/
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+*.so
+.eggs/
+*.egg-info/
+*.egg
+dist/
+build/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+api.log
+nohup.out
+
+# Neo4j data (if running locally without Docker)
+data/
+plugins/
+
+# Analysis results
+results/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Node (for n8n)
+node_modules/
+
+# Documentation
+psy_graphs_background.md

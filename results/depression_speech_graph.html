@@ -1,0 +1,258 @@
+<html>
+    <head>
+        <meta charset="utf-8">
+        
+            <script src="lib/bindings/utils.js"></script>
+            <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/vis-network/9.1.2/dist/dist/vis-network.min.css" integrity="sha512-WgxfT5LWjfszlPHXRmBWHkV2eceiWTOBvrKCNbdgDYTHrT2AeLCGbF4sZlZw3UMN3WtL0tGUoIAKsu8mllg/XA==" crossorigin="anonymous" referrerpolicy="no-referrer" />
+            <script src="https://cdnjs.cloudflare.com/ajax/libs/vis-network/9.1.2/dist/vis-network.min.js" integrity="sha512-LnvoEWDFrqGHlHmDD2101OrLcbsfkrzoSpvtSQtxK3RMnRV0eOkhhBN2dXHKRrUU8p2DGRTk35n4O8nWSVe1mQ==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+            
+        
+<center>
+<h1></h1>
+</center>
+
+<!-- <link rel="stylesheet" href="../node_modules/vis/dist/vis.min.css" type="text/css" />
+<script type="text/javascript" src="../node_modules/vis/dist/vis.js"> </script>-->
+        <link
+          href="https://cdn.jsdelivr.net/npm/bootstrap@5.0.0-beta3/dist/css/bootstrap.min.css"
+          rel="stylesheet"
+          integrity="sha384-eOJMYsd53ii+scO/bJGFsiCZc+5NDVN2yr8+0RDqr0Ql0h+rP48ckxlpbzKgwra6"
+          crossorigin="anonymous"
+        />
+        <script
+          src="https://cdn.jsdelivr.net/npm/bootstrap@5.0.0-beta3/dist/js/bootstrap.bundle.min.js"
+          integrity="sha384-JEW9xMcG8R+pH31jmWH6WWP0WintQrMb4s7ZOdauHnUtxwoG2vI5DkLtS3qm9Ekf"
+          crossorigin="anonymous"
+        ></script>
+
+
+        <center>
+          <h1></h1>
+        </center>
+        <style type="text/css">
+
+             #mynetwork {
+                 width: 100%;
+                 height: 700px;
+                 background-color: #222222;
+                 border: 1px solid lightgray;
+                 position: relative;
+                 float: left;
+             }
+
+             
+             #loadingBar {
+                 position:absolute;
+                 top:0px;
+                 left:0px;
+                 width: 100%;
+                 height: 700px;
+                 background-color:rgba(200,200,200,0.8);
+                 -webkit-transition: all 0.5s ease;
+                 -moz-transition: all 0.5s ease;
+                 -ms-transition: all 0.5s ease;
+                 -o-transition: all 0.5s ease;
+                 transition: all 0.5s ease;
+                 opacity:1;
+             }
+
+             #bar {
+                 position:absolute;
+                 top:0px;
+                 left:0px;
+                 width:20px;
+                 height:20px;
+                 margin:auto auto auto auto;
+                 border-radius:11px;
+                 border:2px solid rgba(30,30,30,0.05);
+                 background: rgb(0, 173, 246); /* Old browsers */
+                 box-shadow: 2px 0px 4px rgba(0,0,0,0.4);
+             }
+
+             #border {
+                 position:absolute;
+                 top:10px;
+                 left:10px;
+                 width:500px;
+                 height:23px;
+                 margin:auto auto auto auto;
+                 box-shadow: 0px 0px 4px rgba(0,0,0,0.2);
+                 border-radius:10px;
+             }
+
+             #text {
+                 position:absolute;
+                 top:8px;
+                 left:530px;
+                 width:30px;
+                 height:50px;
+                 margin:auto auto auto auto;
+                 font-size:22px;
+                 color: #000000;
+             }
+
+             div.outerBorder {
+                 position:relative;
+                 top:400px;
+                 width:600px;
+                 height:44px;
+                 margin:auto auto auto auto;
+                 border:8px solid rgba(0,0,0,0.1);
+                 background: rgb(252,252,252); /* Old browsers */
+                 background: -moz-linear-gradient(top,  rgba(252,252,252,1) 0%, rgba(237,237,237,1) 100%); /* FF3.6+ */
+                 background: -webkit-gradient(linear, left top, left bottom, color-stop(0%,rgba(252,252,252,1)), color-stop(100%,rgba(237,237,237,1))); /* Chrome,Safari4+ */
+                 background: -webkit-linear-gradient(top,  rgba(252,252,252,1) 0%,rgba(237,237,237,1) 100%); /* Chrome10+,Safari5.1+ */
+                 background: -o-linear-gradient(top,  rgba(252,252,252,1) 0%,rgba(237,237,237,1) 100%); /* Opera 11.10+ */
+                 background: -ms-linear-gradient(top,  rgba(252,252,252,1) 0%,rgba(237,237,237,1) 100%); /* IE10+ */
+                 background: linear-gradient(to bottom,  rgba(252,252,252,1) 0%,rgba(237,237,237,1) 100%); /* W3C */
+                 filter: progid:DXImageTransform.Microsoft.gradient( startColorstr='#fcfcfc', endColorstr='#ededed',GradientType=0 ); /* IE6-9 */
+                 border-radius:72px;
+                 box-shadow: 0px 0px 10px rgba(0,0,0,0.2);
+             }
+             
+
+             
+
+             
+        </style>
+    </head>
+
+
+    <body>
+        <div class="card" style="width: 100%">
+            
+            
+            <div id="mynetwork" class="card-body"></div>
+        </div>
+
+        
+            <div id="loadingBar">
+              <div class="outerBorder">
+                <div id="text">0%</div>
+                <div id="border">
+                  <div id="bar"></div>
+                </div>
+              </div>
+            </div>
+        
+        
+
+        <script type="text/javascript">
+
+              // initialize global variables.
+              var edges;
+              var nodes;
+              var allNodes;
+              var allEdges;
+              var nodeColors;
+              var originalNodes;
+              var network;
+              var container;
+              var options, data;
+              var filter = {
+                  item : '',
+                  property : '',
+                  value : []
+              };
+
+              
+
+              
+
+              // This method is responsible for drawing the graph, returns the drawn network
+              function drawGraph() {
+                  var container = document.getElementById('mynetwork');
+
+                  
+
+                  // parsing and collecting nodes and edges from the python
+                  nodes = new vis.DataSet([{"color": "#97c2fc", "font": {"color": "white"}, "id": "not", "label": "not", "shape": "dot", "size": 25, "title": "not\nDegree: 2"}, {"color": "#97c2fc", "font": {"color": "white"}, "id": "too", "label": "too", "shape": "dot", "size": 25, "title": "too\nDegree: 2"}, {"color": "#97c2fc", "font": {"color": "white"}, "id": "anxious", "label": "anxious", "shape": "dot", "size": 25, "title": "anxious\nDegree: 2"}, {"color": "#97c2fc", "font": {"color": "white"}, "id": "no", "label": "no", "shape": "dot", "size": 25, "title": "no\nDegree: 2"}, {"color": "#97c2fc", "font": {"color": "white"}, "id": "running", "label": "running", "shape": "dot", "size": 25, "title": "running\nDegree: 2"}, {"color": "#97c2fc", "font": {"color": "white"}, "id": "up", "label": "up", "shape": "dot", "size": 25, "title": "up\nDegree: 2"}, {"color": "#97c2fc", "font": {"color": "white"}, "id": "hmm", "label": "hmm", "shape": "dot", "size": 130, "title": "hmm\nDegree: 23"}, {"color": "#97c2fc", "font": {"color": "white"}, "id": "well", "label": "well", "shape": "dot", "size": 155, "title": "well\nDegree: 28"}, {"color": "#97c2fc", "font": {"color": "white"}, "id": "go", "label": "go", "shape": "dot", "size": 25, "title": "go\nDegree: 2"}, {"color": "#97c2fc", "font": {"color": "white"}, "id": "at", "label": "at", "shape": "dot", "size": 40, "title": "at\nDegree: 5"}, {"color": "#97c2fc", "font": {"color": "white"}, "id": "um", "label": "um", "shape": "dot", "size": 155, "title": "um\nDegree: 28"}, {"color": "#97c2fc", "font": {"color": "white"}, "id": "time", "label": "time", "shape": "dot", "size": 45, "title": "time\nDegree: 6"}, {"color": "#97c2fc", "font": {"color": "white"}, "id": "person", "label": "person", "shape": "dot", "size": 25, "title": "person\nDegree: 2"}, {"color": "#97c2fc", "font": {"color": "white"}, "id": "it", "label": "it", "shape": "dot", "size": 25, "title": "it\nDegree: 2"}, {"color": "#97c2fc", "font": {"color": "white"}, "id": "hard", "label": "hard", "shape": "dot", "size": 35, "title": "hard\nDegree: 4"}, {"color": "#97c2fc", "font": {"color": "white"}, "id": "hate", "label": "hate", "shape": "dot", "size": 25, "title": "hate\nDegree: 2"}, {"color": "#97c2fc", "font": {"color": "white"}, "id": "think", "label": "think", "shape": "dot", "size": 25, "title": "think\nDegree: 2"}, {"color": "#97c2fc", "font": {"color": "white"}, "id": "there", "label": "there", "shape": "dot", "size": 25, "title": "there\nDegree: 2"}, {"color": "#97c2fc", "font": {"color": "white"}, "id": "inside", "label": "inside", "shape": "dot", "size": 25, "title": "inside\nDegree: 2"}, {"color": "#97c2fc", "font": {"color": "white"}, "id": "if", "label": "if", "shape": "dot", "size": 25, "title": "if\nDegree: 2"}, {"color": "#97c2fc", "font": {"color": "white"}, "id": "going", "label": "going", "shape": "dot", "size": 25, "title": "going\nDegree: 2"}, {"color": "#97c2fc", "font": {"color": "white"}, "id": "mostly", "label": "mostly", "shape": "dot", "size": 25, "title": "mostly\nDegree: 2"}, {"color": "#97c2fc", "font": {"color": "white"}, "id": "falling", "label": "falling", "shape": "dot", "size": 25, "title": "falling\nDegree: 2"}, {"color": "#97c2fc", "font": {"color": "white"}, "id": "low", "label": "low", "shape": "dot", "size": 35, "title": "low\nDegree: 4"}, {"color": "#97c2fc", "font": {"color": "white"}, "id": "when", "label": "when", "shape": "dot", "size": 25, "title": "when\nDegree: 2"}, {"color": "#97c2fc", "font": {"color": "white"}, "id": "the", "label": "the", "shape": "dot", "size": 40, "title": "the\nDegree: 5"}, {"color": "#97c2fc", "font": {"color": "white"}, "id": "myself", "label": "myself", "shape": "dot", "size": 25, "title": "myself\nDegree: 2"}, {"color": "#97c2fc", "font": {"color": "white"}, "id": "how", "label": "how", "shape": "dot", "size": 25, "title": "how\nDegree: 2"}, {"color": "#97c2fc", "font": {"color": "white"}, "id": "need", "label": "need", "shape": "dot", "size": 25, "title": "need\nDegree: 2"}, {"color": "#97c2fc", "font": {"color": "white"}, "id": "hope", "label": "hope", "shape": "dot", "size": 25, "title": "hope\nDegree: 2"}, {"color": "#97c2fc", "font": {"color": "white"}, "id": "really", "label": "really", "shape": "dot", "size": 25, "title": "really\nDegree: 2"}, {"color": "#97c2fc", "font": {"color": "white"}, "id": "wrong", "label": "wrong", "shape": "dot", "size": 25, "title": "wrong\nDegree: 2"}, {"color": "#97c2fc", "font": {"color": "white"}, "id": "feels", "label": "feels", "shape": "dot", "size": 35, "title": "feels\nDegree: 4"}, {"color": "#97c2fc", "font": {"color": "white"}, "id": "rested", "label": "rested", "shape": "dot", "size": 25, "title": "rested\nDegree: 2"}, {"color": "#97c2fc", "font": {"color": "white"}, "id": "bother", "label": "bother", "shape": "dot", "size": 25, "title": "bother\nDegree: 2"}, {"color": "#97c2fc", "font": {"color": "white"}, "id": "be", "label": "be", "shape": "dot", "size": 45, "title": "be\nDegree: 6"}, {"color": "#97c2fc", "font": {"color": "white"}, "id": "like", "label": "like", "shape": "dot", "size": 40, "title": "like\nDegree: 5"}, {"color": "#97c2fc", "font": {"color": "white"}, "id": "worthless", "label": "worthless", "shape": "dot", "size": 50, "title": "worthless\nDegree: 7"}, {"color": "#97c2fc", "font": {"color": "white"}, "id": "on", "label": "on", "shape": "dot", "size": 25, "title": "on\nDegree: 2"}, {"color": "#97c2fc", "font": {"color": "white"}, "id": "to", "label": "to", "shape": "dot", "size": 55, "title": "to\nDegree: 8"}, {"color": "#97c2fc", "font": {"color": "white"}, "id": "wake", "label": "wake", "shape": "dot", "size": 25, "title": "wake\nDegree: 2"}, {"color": "#97c2fc", "font": {"color": "white"}, "id": "remember", "label": "remember", "shape": "dot", "size": 35, "title": "remember\nDegree: 4"}, {"color": "#97c2fc", "font": {"color": "white"}, "id": "either", "label": "either", "shape": "dot", "size": 25, "title": "either\nDegree: 2"}, {"color": "#97c2fc", "font": {"color": "white"}, "id": "failing", "label": "failing", "shape": "dot", "size": 30, "title": "failing\nDegree: 3"}, {"color": "#97c2fc", "font": {"color": "white"}, "id": "just", "label": "just", "shape": "dot", "size": 35, "title": "just\nDegree: 4"}, {"color": "#97c2fc", "font": {"color": "white"}, "id": "so", "label": "so", "shape": "dot", "size": 35, "title": "so\nDegree: 4"}, {"color": "#97c2fc", "font": {"color": "white"}, "id": "i", "label": "i", "shape": "dot", "size": 225, "title": "i\nDegree: 42"}, {"color": "#97c2fc", "font": {"color": "white"}, "id": "something", "label": "something", "shape": "dot", "size": 25, "title": "something\nDegree: 2"}, {"color": "#97c2fc", "font": {"color": "white"}, "id": "didn", "label": "didn", "shape": "dot", "size": 25, "title": "didn\nDegree: 2"}, {"color": "#97c2fc", "font": {"color": "white"}, "id": "burden", "label": "burden", "shape": "dot", "size": 25, "title": "burden\nDegree: 2"}, {"color": "#97c2fc", "font": {"color": "white"}, "id": "good", "label": "good", "shape": "dot", "size": 25, "title": "good\nDegree: 2"}, {"color": "#97c2fc", "font": {"color": "white"}, "id": "thinking", "label": "thinking", "shape": "dot", "size": 30, "title": "thinking\nDegree: 3"}, {"color": "#97c2fc", "font": {"color": "white"}, "id": "depleted", "label": "depleted", "shape": "dot", "size": 25, "title": "depleted\nDegree: 2"}, {"color": "#97c2fc", "font": {"color": "white"}, "id": "apart", "label": "apart", "shape": "dot", "size": 25, "title": "apart\nDegree: 2"}, {"color": "#97c2fc", "font": {"color": "white"}, "id": "people", "label": "people", "shape": "dot", "size": 25, "title": "people\nDegree: 2"}, {"color": "#97c2fc", "font": {"color": "white"}, "id": "long", "label": "long", "shape": "dot", "size": 25, "title": "long\nDegree: 2"}, {"color": "#97c2fc", "font": {"color": "white"}, "id": "know", "label": "know", "shape": "dot", "size": 40, "title": "know\nDegree: 5"}, {"color": "#97c2fc", "font": {"color": "white"}, "id": "way", "label": "way", "shape": "dot", "size": 50, "title": "way\nDegree: 7"}, {"color": "#97c2fc", "font": {"color": "white"}, "id": "me", "label": "me", "shape": "dot", "size": 50, "title": "me\nDegree: 7"}, {"color": "#97c2fc", "font": {"color": "white"}, "id": "drink", "label": "drink", "shape": "dot", "size": 25, "title": "drink\nDegree: 2"}, {"color": "#97c2fc", "font": {"color": "white"}, "id": "always", "label": "always", "shape": "dot", "size": 25, "title": "always\nDegree: 2"}, {"color": "#97c2fc", "font": {"color": "white"}, "id": "sleep", "label": "sleep", "shape": "dot", "size": 45, "title": "sleep\nDegree: 6"}, {"color": "#97c2fc", "font": {"color": "white"}, "id": "exhausted", "label": "exhausted", "shape": "dot", "size": 25, "title": "exhausted\nDegree: 2"}, {"color": "#97c2fc", "font": {"color": "white"}, "id": "constantly", "label": "constantly", "shape": "dot", "size": 25, "title": "constantly\nDegree: 2"}, {"color": "#97c2fc", "font": {"color": "white"}, "id": "t", "label": "t", "shape": "dot", "size": 90, "title": "t\nDegree: 15"}, {"color": "#97c2fc", "font": {"color": "white"}, "id": "uh", "label": "uh", "shape": "dot", "size": 130, "title": "uh\nDegree: 23"}, {"color": "#97c2fc", "font": {"color": "white"}, "id": "nothing", "label": "nothing", "shape": "dot", "size": 40, "title": "nothing\nDegree: 5"}, {"color": "#97c2fc", "font": {"color": "white"}, "id": "all", "label": "all", "shape": "dot", "size": 45, "title": "all\nDegree: 6"}, {"color": "#97c2fc", "font": {"color": "white"}, "id": "feel", "label": "feel", "shape": "dot", "size": 60, "title": "feel\nDegree: 9"}, {"color": "#97c2fc", "font": {"color": "white"}, "id": "help", "label": "help", "shape": "dot", "size": 25, "title": "help\nDegree: 2"}, {"color": "#97c2fc", "font": {"color": "white"}, "id": "s", "label": "s", "shape": "dot", "size": 50, "title": "s\nDegree: 7"}, {"color": "#97c2fc", "font": {"color": "white"}, "id": "anything", "label": "anything", "shape": "dot", "size": 40, "title": "anything\nDegree: 5"}, {"color": "#97c2fc", "font": {"color": "white"}, "id": "okay", "label": "okay", "shape": "dot", "size": 25, "title": "okay\nDegree: 2"}, {"color": "#97c2fc", "font": {"color": "white"}, "id": "guess", "label": "guess", "shape": "dot", "size": 25, "title": "guess\nDegree: 2"}, {"color": "#97c2fc", "font": {"color": "white"}, "id": "do", "label": "do", "shape": "dot", "size": 30, "title": "do\nDegree: 3"}, {"color": "#97c2fc", "font": {"color": "white"}, "id": "dead", "label": "dead", "shape": "dot", "size": 25, "title": "dead\nDegree: 2"}, {"color": "#97c2fc", "font": {"color": "white"}, "id": "but", "label": "but", "shape": "dot", "size": 45, "title": "but\nDegree: 6"}, {"color": "#97c2fc", "font": {"color": "white"}, "id": "with", "label": "with", "shape": "dot", "size": 30, "title": "with\nDegree: 3"}, {"color": "#97c2fc", "font": {"color": "white"}, "id": "m", "label": "m", "shape": "dot", "size": 45, "title": "m\nDegree: 6"}, {"color": "#97c2fc", "font": {"color": "white"}, "id": "focus", "label": "focus", "shape": "dot", "size": 25, "title": "focus\nDegree: 2"}, {"color": "#97c2fc", "font": {"color": "white"}, "id": "what", "label": "what", "shape": "dot", "size": 40, "title": "what\nDegree: 5"}, {"color": "#97c2fc", "font": {"color": "white"}, "id": "or", "label": "or", "shape": "dot", "size": 35, "title": "or\nDegree: 4"}, {"color": "#97c2fc", "font": {"color": "white"}, "id": "right", "label": "right", "shape": "dot", "size": 25, "title": "right\nDegree: 2"}, {"color": "#97c2fc", "font": {"color": "white"}, "id": "keep", "label": "keep", "shape": "dot", "size": 30, "title": "keep\nDegree: 3"}, {"color": "#97c2fc", "font": {"color": "white"}, "id": "feeling", "label": "feeling", "shape": "dot", "size": 35, "title": "feeling\nDegree: 4"}, {"color": "#97c2fc", "font": {"color": "white"}, "id": "empty", "label": "empty", "shape": "dot", "size": 25, "title": "empty\nDegree: 2"}, {"color": "#97c2fc", "font": {"color": "white"}, "id": "about", "label": "about", "shape": "dot", "size": 50, "title": "about\nDegree: 7"}, {"color": "#97c2fc", "font": {"color": "white"}, "id": "everything", "label": "everything", "shape": "dot", "size": 50, "title": "everything\nDegree: 7"}, {"color": "#97c2fc", "font": {"color": "white"}, "id": "still", "label": "still", "shape": "dot", "size": 25, "title": "still\nDegree: 2"}, {"color": "#97c2fc", "font": {"color": "white"}, "id": "will", "label": "will", "shape": "dot", "size": 25, "title": "will\nDegree: 2"}, {"color": "#97c2fc", "font": {"color": "white"}, "id": "can", "label": "can", "shape": "dot", "size": 30, "title": "can\nDegree: 3"}, {"color": "#97c2fc", "font": {"color": "white"}, "id": "foggy", "label": "foggy", "shape": "dot", "size": 25, "title": "foggy\nDegree: 2"}, {"color": "#97c2fc", "font": {"color": "white"}, "id": "why", "label": "why", "shape": "dot", "size": 25, "title": "why\nDegree: 2"}, {"color": "#97c2fc", "font": {"color": "white"}, "id": "this", "label": "this", "shape": "dot", "size": 55, "title": "this\nDegree: 8"}, {"color": "#97c2fc", "font": {"color": "white"}, "id": "brain", "label": "brain", "shape": "dot", "size": 25, "title": "brain\nDegree: 2"}, {"color": "#97c2fc", "font": {"color": "white"}, "id": "and", "label": "and", "shape": "dot", "size": 25, "title": "and\nDegree: 2"}, {"color": "#97c2fc", "font": {"color": "white"}, "id": "sometimes", "label": "sometimes", "shape": "dot", "size": 45, "title": "sometimes\nDegree: 6"}, {"color": "#97c2fc", "font": {"color": "white"}, "id": "my", "label": "my", "shape": "dot", "size": 25, "title": "my\nDegree: 2"}, {"color": "#97c2fc", "font": {"color": "white"}, "id": "don", "label": "don", "shape": "dot", "size": 35, "title": "don\nDegree: 4"}, {"color": "#97c2fc", "font": {"color": "white"}, "id": "never", "label": "never", "shape": "dot", "size": 25, "title": "never\nDegree: 2"}, {"color": "#97c2fc", "font": {"color": "white"}, "id": "is", "label": "is", "shape": "dot", "size": 40, "title": "is\nDegree: 5"}, {"color": "#97c2fc", "font": {"color": "white"}, "id": "a", "label": "a", "shape": "dot", "size": 35, "title": "a\nDegree: 4"}, {"color": "#97c2fc", "font": {"color": "white"}, "id": "happy", "label": "happy", "shape": "dot", "size": 25, "title": "happy\nDegree: 2"}, {"color": "#97c2fc", "font": {"color": "white"}, "id": "anymore", "label": "anymore", "shape": "dot", "size": 35, "title": "anymore\nDegree: 4"}]);
+                  edges = new vis.DataSet([{"arrows": "to", "from": "not", "title": "weight: 1", "to": "really", "value": 1}, {"arrows": "to", "from": "too", "title": "weight: 1", "to": "about", "value": 1}, {"arrows": "to", "from": "anxious", "title": "weight: 1", "to": "too", "value": 1}, {"arrows": "to", "from": "no", "title": "weight: 1", "to": "hope", "value": 1}, {"arrows": "to", "from": "running", "title": "weight: 1", "to": "on", "value": 1}, {"arrows": "to", "from": "up", "title": "weight: 1", "to": "feeling", "value": 1}, {"arrows": "to", "from": "hmm", "title": "weight: 1", "to": "everything", "value": 1}, {"arrows": "to", "from": "hmm", "title": "weight: 1", "to": "hard", "value": 1}, {"arrows": "to", "from": "hmm", "title": "weight: 1", "to": "way", "value": 1}, {"arrows": "to", "from": "hmm", "title": "weight: 1", "to": "need", "value": 1}, {"arrows": "to", "from": "hmm", "title": "weight: 1", "to": "like", "value": 1}, {"arrows": "to", "from": "hmm", "title": "weight: 1", "to": "right", "value": 1}, {"arrows": "to", "from": "hmm", "title": "weight: 1", "to": "foggy", "value": 1}, {"arrows": "to", "from": "hmm", "title": "weight: 1", "to": "inside", "value": 1}, {"arrows": "to", "from": "hmm", "title": "weight: 1", "to": "sometimes", "value": 1}, {"arrows": "to", "from": "hmm", "title": "weight: 1", "to": "or", "value": 1}, {"arrows": "to", "from": "hmm", "title": "weight: 1", "to": "will", "value": 1}, {"arrows": "to", "from": "hmm", "title": "weight: 1", "to": "help", "value": 1}, {"arrows": "to", "from": "well", "title": "weight: 1", "to": "just", "value": 1}, {"arrows": "to", "from": "well", "title": "weight: 2", "to": "can", "value": 2}, {"arrows": "to", "from": "well", "title": "weight: 2", "to": "to", "value": 2}, {"arrows": "to", "from": "well", "title": "weight: 2", "to": "i", "value": 2}, {"arrows": "to", "from": "well", "title": "weight: 1", "to": "bother", "value": 1}, {"arrows": "to", "from": "well", "title": "weight: 1", "to": "sleep", "value": 1}, {"arrows": "to", "from": "well", "title": "weight: 1", "to": "failing", "value": 1}, {"arrows": "to", "from": "well", "title": "weight: 1", "to": "anything", "value": 1}, {"arrows": "to", "from": "well", "title": "weight: 1", "to": "keep", "value": 1}, {"arrows": "to", "from": "well", "title": "weight: 1", "to": "time", "value": 1}, {"arrows": "to", "from": "well", "title": "weight: 1", "to": "always", "value": 1}, {"arrows": "to", "from": "well", "title": "weight: 1", "to": "be", "value": 1}, {"arrows": "to", "from": "well", "title": "weight: 1", "to": "this", "value": 1}, {"arrows": "to", "from": "well", "title": "weight: 1", "to": "drink", "value": 1}, {"arrows": "to", "from": "well", "title": "weight: 1", "to": "don", "value": 1}, {"arrows": "to", "from": "well", "title": "weight: 1", "to": "know", "value": 1}, {"arrows": "to", "from": "go", "title": "weight: 1", "to": "to", "value": 1}, {"arrows": "to", "from": "at", "title": "weight: 1", "to": "everything", "value": 1}, {"arrows": "to", "from": "at", "title": "weight: 1", "to": "all", "value": 1}, {"arrows": "to", "from": "at", "title": "weight: 1", "to": "um", "value": 1}, {"arrows": "to", "from": "um", "title": "weight: 1", "to": "anything", "value": 1}, {"arrows": "to", "from": "um", "title": "weight: 1", "to": "worthless", "value": 1}, {"arrows": "to", "from": "um", "title": "weight: 1", "to": "no", "value": 1}, {"arrows": "to", "from": "um", "title": "weight: 3", "to": "i", "value": 3}, {"arrows": "to", "from": "um", "title": "weight: 1", "to": "wake", "value": 1}, {"arrows": "to", "from": "um", "title": "weight: 1", "to": "way", "value": 1}, {"arrows": "to", "from": "um", "title": "weight: 1", "to": "the", "value": 1}, {"arrows": "to", "from": "um", "title": "weight: 1", "to": "all", "value": 1}, {"arrows": "to", "from": "um", "title": "weight: 1", "to": "anymore", "value": 1}, {"arrows": "to", "from": "um", "title": "weight: 2", "to": "nothing", "value": 2}, {"arrows": "to", "from": "um", "title": "weight: 1", "to": "mostly", "value": 1}, {"arrows": "to", "from": "um", "title": "weight: 1", "to": "dead", "value": 1}, {"arrows": "to", "from": "um", "title": "weight: 1", "to": "everything", "value": 1}, {"arrows": "to", "from": "um", "title": "weight: 1", "to": "something", "value": 1}, {"arrows": "to", "from": "time", "title": "weight: 1", "to": "i", "value": 1}, {"arrows": "to", "from": "time", "title": "weight: 2", "to": "it", "value": 2}, {"arrows": "to", "from": "time", "title": "weight: 1", "to": "but", "value": 1}, {"arrows": "to", "from": "person", "title": "weight: 1", "to": "people", "value": 1}, {"arrows": "to", "from": "it", "title": "weight: 2", "to": "s", "value": 2}, {"arrows": "to", "from": "hard", "title": "weight: 1", "to": "i", "value": 1}, {"arrows": "to", "from": "hard", "title": "weight: 1", "to": "well", "value": 1}, {"arrows": "to", "from": "hate", "title": "weight: 1", "to": "myself", "value": 1}, {"arrows": "to", "from": "think", "title": "weight: 1", "to": "my", "value": 1}, {"arrows": "to", "from": "there", "title": "weight: 1", "to": "s", "value": 1}, {"arrows": "to", "from": "inside", "title": "weight: 1", "to": "but", "value": 1}, {"arrows": "to", "from": "if", "title": "weight: 1", "to": "anything", "value": 1}, {"arrows": "to", "from": "going", "title": "weight: 1", "to": "to", "value": 1}, {"arrows": "to", "from": "mostly", "title": "weight: 1", "to": "um", "value": 1}, {"arrows": "to", "from": "falling", "title": "weight: 1", "to": "apart", "value": 1}, {"arrows": "to", "from": "low", "title": "weight: 1", "to": "so", "value": 1}, {"arrows": "to", "from": "low", "title": "weight: 1", "to": "i", "value": 1}, {"arrows": "to", "from": "when", "title": "weight: 1", "to": "i", "value": 1}, {"arrows": "to", "from": "the", "title": "weight: 2", "to": "time", "value": 2}, {"arrows": "to", "from": "the", "title": "weight: 1", "to": "person", "value": 1}, {"arrows": "to", "from": "the", "title": "weight: 1", "to": "well", "value": 1}, {"arrows": "to", "from": "myself", "title": "weight: 1", "to": "why", "value": 1}, {"arrows": "to", "from": "how", "title": "weight: 1", "to": "i", "value": 1}, {"arrows": "to", "from": "need", "title": "weight: 1", "to": "me", "value": 1}, {"arrows": "to", "from": "hope", "title": "weight: 1", "to": "a", "value": 1}, {"arrows": "to", "from": "really", "title": "weight: 1", "to": "i", "value": 1}, {"arrows": "to", "from": "wrong", "title": "weight: 3", "to": "with", "value": 3}, {"arrows": "to", "from": "feels", "title": "weight: 1", "to": "hmm", "value": 1}, {"arrows": "to", "from": "feels", "title": "weight: 1", "to": "good", "value": 1}, {"arrows": "to", "from": "rested", "title": "weight: 1", "to": "i", "value": 1}, {"arrows": "to", "from": "bother", "title": "weight: 1", "to": "um", "value": 1}, {"arrows": "to", "from": "be", "title": "weight: 1", "to": "um", "value": 1}, {"arrows": "to", "from": "be", "title": "weight: 1", "to": "i", "value": 1}, {"arrows": "to", "from": "be", "title": "weight: 1", "to": "like", "value": 1}, {"arrows": "to", "from": "like", "title": "weight: 2", "to": "i", "value": 2}, {"arrows": "to", "from": "like", "title": "weight: 1", "to": "well", "value": 1}, {"arrows": "to", "from": "worthless", "title": "weight: 1", "to": "all", "value": 1}, {"arrows": "to", "from": "worthless", "title": "weight: 1", "to": "constantly", "value": 1}, {"arrows": "to", "from": "worthless", "title": "weight: 1", "to": "nothing", "value": 1}, {"arrows": "to", "from": "worthless", "title": "weight: 2", "to": "i", "value": 2}, {"arrows": "to", "from": "on", "title": "weight: 1", "to": "um", "value": 1}, {"arrows": "to", "from": "to", "title": "weight: 1", "to": "remember", "value": 1}, {"arrows": "to", "from": "to", "title": "weight: 2", "to": "well", "value": 2}, {"arrows": "to", "from": "to", "title": "weight: 1", "to": "be", "value": 1}, {"arrows": "to", "from": "to", "title": "weight: 1", "to": "feel", "value": 1}, {"arrows": "to", "from": "wake", "title": "weight: 1", "to": "up", "value": 1}, {"arrows": "to", "from": "remember", "title": "weight: 1", "to": "when", "value": 1}, {"arrows": "to", "from": "remember", "title": "weight: 1", "to": "what", "value": 1}, {"arrows": "to", "from": "either", "title": "weight: 1", "to": "way", "value": 1}, {"arrows": "to", "from": "failing", "title": "weight: 2", "to": "at", "value": 2}, {"arrows": "to", "from": "just", "title": "weight: 1", "to": "i", "value": 1}, {"arrows": "to", "from": "just", "title": "weight: 1", "to": "feel", "value": 1}, {"arrows": "to", "from": "so", "title": "weight: 1", "to": "hard", "value": 1}, {"arrows": "to", "from": "so", "title": "weight: 1", "to": "low", "value": 1}, {"arrows": "to", "from": "i", "title": "weight: 1", "to": "guess", "value": 1}, {"arrows": "to", "from": "i", "title": "weight: 6", "to": "well", "value": 6}, {"arrows": "to", "from": "i", "title": "weight: 2", "to": "uh", "value": 2}, {"arrows": "to", "from": "i", "title": "weight: 3", "to": "don", "value": 3}, {"arrows": "to", "from": "i", "title": "weight: 1", "to": "didn", "value": 1}, {"arrows": "to", "from": "i", "title": "weight: 1", "to": "hate", "value": 1}, {"arrows": "to", "from": "i", "title": "weight: 5", "to": "keep", "value": 5}, {"arrows": "to", "from": "i", "title": "weight: 1", "to": "um", "value": 1}, {"arrows": "to", "from": "i", "title": "weight: 7", "to": "can", "value": 7}, {"arrows": "to", "from": "i", "title": "weight: 5", "to": "m", "value": 5}, {"arrows": "to", "from": "i", "title": "weight: 1", "to": "sleep", "value": 1}, {"arrows": "to", "from": "i", "title": "weight: 1", "to": "never", "value": 1}, {"arrows": "to", "from": "i", "title": "weight: 1", "to": "just", "value": 1}, {"arrows": "to", "from": "something", "title": "weight: 1", "to": "hmm", "value": 1}, {"arrows": "to", "from": "didn", "title": "weight: 1", "to": "t", "value": 1}, {"arrows": "to", "from": "burden", "title": "weight: 1", "to": "i", "value": 1}, {"arrows": "to", "from": "good", "title": "weight: 1", "to": "um", "value": 1}, {"arrows": "to", "from": "thinking", "title": "weight: 5", "to": "about", "value": 5}, {"arrows": "to", "from": "thinking", "title": "weight: 1", "to": "uh", "value": 1}, {"arrows": "to", "from": "depleted", "title": "weight: 1", "to": "empty", "value": 1}, {"arrows": "to", "from": "apart", "title": "weight: 1", "to": "i", "value": 1}, {"arrows": "to", "from": "people", "title": "weight: 1", "to": "hmm", "value": 1}, {"arrows": "to", "from": "long", "title": "weight: 1", "to": "time", "value": 1}, {"arrows": "to", "from": "know", "title": "weight: 1", "to": "what", "value": 1}, {"arrows": "to", "from": "know", "title": "weight: 1", "to": "i", "value": 1}, {"arrows": "to", "from": "know", "title": "weight: 1", "to": "uh", "value": 1}, {"arrows": "to", "from": "way", "title": "weight: 2", "to": "well", "value": 2}, {"arrows": "to", "from": "way", "title": "weight: 1", "to": "uh", "value": 1}, {"arrows": "to", "from": "way", "title": "weight: 1", "to": "i", "value": 1}, {"arrows": "to", "from": "me", "title": "weight: 1", "to": "there", "value": 1}, {"arrows": "to", "from": "me", "title": "weight: 1", "to": "well", "value": 1}, {"arrows": "to", "from": "me", "title": "weight: 1", "to": "i", "value": 1}, {"arrows": "to", "from": "me", "title": "weight: 1", "to": "sometimes", "value": 1}, {"arrows": "to", "from": "drink", "title": "weight: 1", "to": "to", "value": 1}, {"arrows": "to", "from": "always", "title": "weight: 1", "to": "going", "value": 1}, {"arrows": "to", "from": "sleep", "title": "weight: 1", "to": "feeling", "value": 1}, {"arrows": "to", "from": "sleep", "title": "weight: 1", "to": "um", "value": 1}, {"arrows": "to", "from": "sleep", "title": "weight: 1", "to": "at", "value": 1}, {"arrows": "to", "from": "exhausted", "title": "weight: 1", "to": "or", "value": 1}, {"arrows": "to", "from": "constantly", "title": "weight: 1", "to": "i", "value": 1}, {"arrows": "to", "from": "t", "title": "weight: 2", "to": "do", "value": 2}, {"arrows": "to", "from": "t", "title": "weight: 2", "to": "know", "value": 2}, {"arrows": "to", "from": "t", "title": "weight: 1", "to": "feel", "value": 1}, {"arrows": "to", "from": "t", "title": "weight: 1", "to": "everything", "value": 1}, {"arrows": "to", "from": "t", "title": "weight: 1", "to": "be", "value": 1}, {"arrows": "to", "from": "t", "title": "weight: 2", "to": "i", "value": 2}, {"arrows": "to", "from": "t", "title": "weight: 1", "to": "sleep", "value": 1}, {"arrows": "to", "from": "t", "title": "weight: 1", "to": "low", "value": 1}, {"arrows": "to", "from": "t", "title": "weight: 1", "to": "remember", "value": 1}, {"arrows": "to", "from": "t", "title": "weight: 1", "to": "uh", "value": 1}, {"arrows": "to", "from": "t", "title": "weight: 1", "to": "think", "value": 1}, {"arrows": "to", "from": "t", "title": "weight: 1", "to": "well", "value": 1}, {"arrows": "to", "from": "uh", "title": "weight: 1", "to": "feel", "value": 1}, {"arrows": "to", "from": "uh", "title": "weight: 2", "to": "me", "value": 2}, {"arrows": "to", "from": "uh", "title": "weight: 1", "to": "long", "value": 1}, {"arrows": "to", "from": "uh", "title": "weight: 1", "to": "and", "value": 1}, {"arrows": "to", "from": "uh", "title": "weight: 1", "to": "this", "value": 1}, {"arrows": "to", "from": "uh", "title": "weight: 1", "to": "i", "value": 1}, {"arrows": "to", "from": "uh", "title": "weight: 1", "to": "about", "value": 1}, {"arrows": "to", "from": "uh", "title": "weight: 1", "to": "focus", "value": 1}, {"arrows": "to", "from": "uh", "title": "weight: 1", "to": "failing", "value": 1}, {"arrows": "to", "from": "uh", "title": "weight: 1", "to": "worthless", "value": 1}, {"arrows": "to", "from": "uh", "title": "weight: 1", "to": "don", "value": 1}, {"arrows": "to", "from": "uh", "title": "weight: 1", "to": "if", "value": 1}, {"arrows": "to", "from": "nothing", "title": "weight: 1", "to": "feels", "value": 1}, {"arrows": "to", "from": "nothing", "title": "weight: 1", "to": "i", "value": 1}, {"arrows": "to", "from": "nothing", "title": "weight: 1", "to": "um", "value": 1}, {"arrows": "to", "from": "all", "title": "weight: 3", "to": "the", "value": 3}, {"arrows": "to", "from": "all", "title": "weight: 1", "to": "either", "value": 1}, {"arrows": "to", "from": "feel", "title": "weight: 4", "to": "um", "value": 4}, {"arrows": "to", "from": "feel", "title": "weight: 1", "to": "this", "value": 1}, {"arrows": "to", "from": "feel", "title": "weight: 1", "to": "rested", "value": 1}, {"arrows": "to", "from": "help", "title": "weight: 1", "to": "but", "value": 1}, {"arrows": "to", "from": "s", "title": "weight: 3", "to": "wrong", "value": 3}, {"arrows": "to", "from": "s", "title": "weight: 1", "to": "um", "value": 1}, {"arrows": "to", "from": "s", "title": "weight: 1", "to": "hmm", "value": 1}, {"arrows": "to", "from": "s", "title": "weight: 1", "to": "well", "value": 1}, {"arrows": "to", "from": "anything", "title": "weight: 1", "to": "anymore", "value": 1}, {"arrows": "to", "from": "anything", "title": "weight: 2", "to": "hmm", "value": 2}, {"arrows": "to", "from": "okay", "title": "weight: 1", "to": "i", "value": 1}, {"arrows": "to", "from": "guess", "title": "weight: 1", "to": "not", "value": 1}, {"arrows": "to", "from": "do", "title": "weight: 1", "to": "um", "value": 1}, {"arrows": "to", "from": "do", "title": "weight: 1", "to": "well", "value": 1}, {"arrows": "to", "from": "dead", "title": "weight: 1", "to": "hmm", "value": 1}, {"arrows": "to", "from": "but", "title": "weight: 1", "to": "i", "value": 1}, {"arrows": "to", "from": "but", "title": "weight: 1", "to": "hmm", "value": 1}, {"arrows": "to", "from": "but", "title": "weight: 1", "to": "okay", "value": 1}, {"arrows": "to", "from": "with", "title": "weight: 2", "to": "uh", "value": 2}, {"arrows": "to", "from": "with", "title": "weight: 1", "to": "me", "value": 1}, {"arrows": "to", "from": "m", "title": "weight: 1", "to": "well", "value": 1}, {"arrows": "to", "from": "m", "title": "weight: 1", "to": "still", "value": 1}, {"arrows": "to", "from": "m", "title": "weight: 1", "to": "running", "value": 1}, {"arrows": "to", "from": "m", "title": "weight: 1", "to": "uh", "value": 1}, {"arrows": "to", "from": "m", "title": "weight: 1", "to": "a", "value": 1}, {"arrows": "to", "from": "focus", "title": "weight: 1", "to": "i", "value": 1}, {"arrows": "to", "from": "what", "title": "weight: 3", "to": "s", "value": 3}, {"arrows": "to", "from": "what", "title": "weight: 1", "to": "happy", "value": 1}, {"arrows": "to", "from": "or", "title": "weight: 1", "to": "i", "value": 1}, {"arrows": "to", "from": "or", "title": "weight: 1", "to": "feel", "value": 1}, {"arrows": "to", "from": "right", "title": "weight: 1", "to": "i", "value": 1}, {"arrows": "to", "from": "keep", "title": "weight: 6", "to": "thinking", "value": 6}, {"arrows": "to", "from": "feeling", "title": "weight: 1", "to": "this", "value": 1}, {"arrows": "to", "from": "feeling", "title": "weight: 1", "to": "uh", "value": 1}, {"arrows": "to", "from": "empty", "title": "weight: 1", "to": "like", "value": 1}, {"arrows": "to", "from": "about", "title": "weight: 3", "to": "worthless", "value": 3}, {"arrows": "to", "from": "about", "title": "weight: 2", "to": "what", "value": 2}, {"arrows": "to", "from": "about", "title": "weight: 1", "to": "how", "value": 1}, {"arrows": "to", "from": "about", "title": "weight: 1", "to": "uh", "value": 1}, {"arrows": "to", "from": "everything", "title": "weight: 2", "to": "is", "value": 2}, {"arrows": "to", "from": "everything", "title": "weight: 1", "to": "uh", "value": 1}, {"arrows": "to", "from": "everything", "title": "weight: 1", "to": "i", "value": 1}, {"arrows": "to", "from": "still", "title": "weight: 1", "to": "exhausted", "value": 1}, {"arrows": "to", "from": "will", "title": "weight: 1", "to": "hmm", "value": 1}, {"arrows": "to", "from": "can", "title": "weight: 9", "to": "t", "value": 9}, {"arrows": "to", "from": "foggy", "title": "weight: 1", "to": "all", "value": 1}, {"arrows": "to", "from": "why", "title": "weight: 1", "to": "well", "value": 1}, {"arrows": "to", "from": "this", "title": "weight: 1", "to": "hmm", "value": 1}, {"arrows": "to", "from": "this", "title": "weight: 1", "to": "way", "value": 1}, {"arrows": "to", "from": "this", "title": "weight: 1", "to": "um", "value": 1}, {"arrows": "to", "from": "this", "title": "weight: 1", "to": "sometimes", "value": 1}, {"arrows": "to", "from": "brain", "title": "weight: 1", "to": "is", "value": 1}, {"arrows": "to", "from": "and", "title": "weight: 1", "to": "go", "value": 1}, {"arrows": "to", "from": "sometimes", "title": "weight: 1", "to": "um", "value": 1}, {"arrows": "to", "from": "sometimes", "title": "weight: 1", "to": "anxious", "value": 1}, {"arrows": "to", "from": "sometimes", "title": "weight: 1", "to": "i", "value": 1}, {"arrows": "to", "from": "my", "title": "weight: 1", "to": "brain", "value": 1}, {"arrows": "to", "from": "don", "title": "weight: 5", "to": "t", "value": 5}, {"arrows": "to", "from": "never", "title": "weight: 1", "to": "feel", "value": 1}, {"arrows": "to", "from": "is", "title": "weight: 1", "to": "so", "value": 1}, {"arrows": "to", "from": "is", "title": "weight: 1", "to": "falling", "value": 1}, {"arrows": "to", "from": "is", "title": "weight: 1", "to": "hmm", "value": 1}, {"arrows": "to", "from": "a", "title": "weight: 1", "to": "uh", "value": 1}, {"arrows": "to", "from": "a", "title": "weight: 1", "to": "burden", "value": 1}, {"arrows": "to", "from": "happy", "title": "weight: 1", "to": "feels", "value": 1}, {"arrows": "to", "from": "anymore", "title": "weight: 1", "to": "hmm", "value": 1}, {"arrows": "to", "from": "anymore", "title": "weight: 1", "to": "depleted", "value": 1}]);
+
+                  nodeColors = {};
+                  allNodes = nodes.get({ returnType: "Object" });
+                  for (nodeId in allNodes) {
+                    nodeColors[nodeId] = allNodes[nodeId].color;
+                  }
+                  allEdges = edges.get({ returnType: "Object" });
+                  // adding nodes and edges to the graph
+                  data = {nodes: nodes, edges: edges};
+
+                  var options = {
+    "configure": {
+        "enabled": false
+    },
+    "edges": {
+        "color": {
+            "inherit": true
+        },
+        "smooth": {
+            "enabled": true,
+            "type": "dynamic"
+        }
+    },
+    "interaction": {
+        "dragNodes": true,
+        "hideEdgesOnDrag": false,
+        "hideNodesOnDrag": false
+    },
+    "physics": {
+        "barnesHut": {
+            "avoidOverlap": 0,
+            "centralGravity": 0.3,
+            "damping": 0.09,
+            "gravitationalConstant": -3000,
+            "springConstant": 0.001,
+            "springLength": 200
+        },
+        "enabled": true,
+        "stabilization": {
+            "enabled": true,
+            "fit": true,
+            "iterations": 1000,
+            "onlyDynamicEdges": false,
+            "updateInterval": 50
+        }
+    }
+};
+
+                  
+
+
+                  
+
+                  network = new vis.Network(container, data, options);
+
+                  
+
+                  
+
+                  
+
+
+                  
+                      network.on("stabilizationProgress", function(params) {
+                          document.getElementById('loadingBar').removeAttribute("style");
+                          var maxWidth = 496;
+                          var minWidth = 20;
+                          var widthFactor = params.iterations/params.total;
+                          var width = Math.max(minWidth,maxWidth * widthFactor);
+                          document.getElementById('bar').style.width = width + 'px';
+                          document.getElementById('text').innerHTML = Math.round(widthFactor*100) + '%';
+                      });
+                      network.once("stabilizationIterationsDone", function() {
+                          document.getElementById('text').innerHTML = '100%';
+                          document.getElementById('bar').style.width = '496px';
+                          document.getElementById('loadingBar').style.opacity = 0;
+                          // really clean the dom element
+                          setTimeout(function () {document.getElementById('loadingBar').style.display = 'none';}, 500);
+                      });
+                  
+
+                  return network;
+
+              }
+              drawGraph();
+        </script>
+    </body>
+</html>

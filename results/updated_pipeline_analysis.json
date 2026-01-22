@@ -1,0 +1,1082 @@
+{
+  "exported_at": "2026-01-22T16:34:00.136387",
+  "conversation_count": 9,
+  "conversations": [
+    {
+      "name": "schizophrenia_synthetic_001",
+      "diagnosis": "Schizophrenia",
+      "meets_criteria": false,
+      "word_count": 201,
+      "structural": {
+        "nodes": 111,
+        "edges": 185,
+        "word_count": 201,
+        "lcc": 111,
+        "lcc_ratio": 1.0,
+        "lsc": 110,
+        "lsc_ratio": 0.991,
+        "num_components": 1,
+        "num_strong_components": 2,
+        "l2": 3,
+        "l3": 4,
+        "l2_ratio": 0.0162,
+        "l3_ratio": 0.0216,
+        "density": 0.0152,
+        "asp": 5.3862,
+        "diameter": 14,
+        "avg_in_degree": 1.6667,
+        "avg_out_degree": 1.6667,
+        "max_in_degree": 13,
+        "max_out_degree": 10,
+        "clustering_coefficient": 0.0606,
+        "modularity": 0.5234,
+        "fragmentation_index": 0.0,
+        "recurrence_index": 0.555
+      },
+      "semantic": {
+        "clinical_count": 13,
+        "semantic_count": 10,
+        "total_entities": 23,
+        "relationship_count": 14,
+        "clinical_ratio": 0.5652,
+        "clinical_density": 0.0,
+        "semantic_density": 0.0,
+        "cross_density": 0.0,
+        "overall_density": 0.0,
+        "symptom_count": 9,
+        "criterion_count": 4,
+        "treatment_count": 0,
+        "trigger_count": 0,
+        "person_count": 3,
+        "place_count": 0,
+        "centrality_mean": 0.207,
+        "centrality_max": 0.5568,
+        "centrality_std": 0.1651,
+        "centrality_self": 0.2593,
+        "centrality_negative": 0.3072
+      },
+      "llm_provider": "groq",
+      "llm_model": "llama-3.3-70b-versatile",
+      "clinical_indicators": {
+        "fragmentation_index": 0.0,
+        "recurrence_index": 0.555,
+        "clinical_content_ratio": 0.5652
+      },
+      "extraction_error": null,
+      "windowed_summary": {
+        "lcc_ratio": {
+          "mean": 1.0,
+          "std": 0.0,
+          "min": 1.0,
+          "max": 1.0
+        },
+        "lsc_ratio": {
+          "mean": 0.7737,
+          "std": 0.1687,
+          "min": 0.2143,
+          "max": 1.0
+        },
+        "l2_ratio": {
+          "mean": 0.0076,
+          "std": 0.0145,
+          "min": 0.0,
+          "max": 0.037
+        },
+        "l3_ratio": {
+          "mean": 0.0188,
+          "std": 0.0176,
+          "min": 0.0,
+          "max": 0.037
+        },
+        "density": {
+          "mean": 0.0463,
+          "std": 0.004,
+          "min": 0.0384,
+          "max": 0.0553
+        },
+        "modularity": {
+          "mean": 0.5584,
+          "std": 0.0349,
+          "min": 0.462,
+          "max": 0.6581
+        },
+        "fragmentation_index": {
+          "mean": 0.0,
+          "std": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "recurrence_index": {
+          "mean": 0.4319,
+          "std": 0.0945,
+          "min": 0.1071,
+          "max": 0.6034
+        }
+      }
+    },
+    {
+      "name": "schizophrenia_synthetic_002",
+      "diagnosis": "Schizophrenia",
+      "meets_criteria": true,
+      "word_count": 179,
+      "structural": {
+        "nodes": 110,
+        "edges": 173,
+        "word_count": 179,
+        "lcc": 110,
+        "lcc_ratio": 1.0,
+        "lsc": 110,
+        "lsc_ratio": 1.0,
+        "num_components": 1,
+        "num_strong_components": 1,
+        "l2": 4,
+        "l3": 2,
+        "l2_ratio": 0.0231,
+        "l3_ratio": 0.0116,
+        "density": 0.0144,
+        "asp": 6.0038,
+        "diameter": 14,
+        "avg_in_degree": 1.5727,
+        "avg_out_degree": 1.5727,
+        "max_in_degree": 8,
+        "max_out_degree": 9,
+        "clustering_coefficient": 0.0556,
+        "modularity": 0.5709,
+        "fragmentation_index": 0.0,
+        "recurrence_index": 0.5462
+      },
+      "semantic": {
+        "clinical_count": 14,
+        "semantic_count": 8,
+        "total_entities": 22,
+        "relationship_count": 15,
+        "clinical_ratio": 0.6364,
+        "clinical_density": 0.0,
+        "semantic_density": 0.0,
+        "cross_density": 0.0,
+        "overall_density": 0.0,
+        "symptom_count": 11,
+        "criterion_count": 3,
+        "treatment_count": 0,
+        "trigger_count": 0,
+        "person_count": 2,
+        "place_count": 1,
+        "centrality_mean": 0.2265,
+        "centrality_max": 0.5833,
+        "centrality_std": 0.1705,
+        "centrality_self": 0.2436,
+        "centrality_negative": 0.3218
+      },
+      "llm_provider": "groq",
+      "llm_model": "llama-3.3-70b-versatile",
+      "clinical_indicators": {
+        "fragmentation_index": 0.0,
+        "recurrence_index": 0.5462,
+        "clinical_content_ratio": 0.6364
+      },
+      "extraction_error": null,
+      "windowed_summary": {
+        "lcc_ratio": {
+          "mean": 1.0,
+          "std": 0.0,
+          "min": 1.0,
+          "max": 1.0
+        },
+        "lsc_ratio": {
+          "mean": 0.7203,
+          "std": 0.2244,
+          "min": 0.069,
+          "max": 1.0
+        },
+        "l2_ratio": {
+          "mean": 0.0122,
+          "std": 0.0208,
+          "min": 0.0,
+          "max": 0.0714
+        },
+        "l3_ratio": {
+          "mean": 0.0039,
+          "std": 0.011,
+          "min": 0.0,
+          "max": 0.0345
+        },
+        "density": {
+          "mean": 0.0438,
+          "std": 0.0062,
+          "min": 0.0357,
+          "max": 0.0606
+        },
+        "modularity": {
+          "mean": 0.5715,
+          "std": 0.0369,
+          "min": 0.4986,
+          "max": 0.655
+        },
+        "fragmentation_index": {
+          "mean": 0.0,
+          "std": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "recurrence_index": {
+          "mean": 0.3802,
+          "std": 0.1159,
+          "min": 0.069,
+          "max": 0.569
+        }
+      }
+    },
+    {
+      "name": "schizophrenia_synthetic_003",
+      "diagnosis": "Schizophrenia",
+      "meets_criteria": false,
+      "word_count": 139,
+      "structural": {
+        "nodes": 83,
+        "edges": 135,
+        "word_count": 139,
+        "lcc": 83,
+        "lcc_ratio": 1.0,
+        "lsc": 81,
+        "lsc_ratio": 0.9759,
+        "num_components": 1,
+        "num_strong_components": 3,
+        "l2": 2,
+        "l3": 4,
+        "l2_ratio": 0.0148,
+        "l3_ratio": 0.0296,
+        "density": 0.0198,
+        "asp": 5.3468,
+        "diameter": 15,
+        "avg_in_degree": 1.6265,
+        "avg_out_degree": 1.6265,
+        "max_in_degree": 8,
+        "max_out_degree": 8,
+        "clustering_coefficient": 0.0742,
+        "modularity": 0.5134,
+        "fragmentation_index": 0.0,
+        "recurrence_index": 0.562
+      },
+      "semantic": {
+        "clinical_count": 15,
+        "semantic_count": 6,
+        "total_entities": 21,
+        "relationship_count": 14,
+        "clinical_ratio": 0.7143,
+        "clinical_density": 0.0,
+        "semantic_density": 0.0,
+        "cross_density": 0.0,
+        "overall_density": 0.0,
+        "symptom_count": 12,
+        "criterion_count": 3,
+        "treatment_count": 0,
+        "trigger_count": 0,
+        "person_count": 2,
+        "place_count": 1,
+        "centrality_mean": 0.2197,
+        "centrality_max": 0.5633,
+        "centrality_std": 0.1618,
+        "centrality_self": 0.222,
+        "centrality_negative": 0.338
+      },
+      "llm_provider": "groq",
+      "llm_model": "llama-3.3-70b-versatile",
+      "clinical_indicators": {
+        "fragmentation_index": 0.0,
+        "recurrence_index": 0.562,
+        "clinical_content_ratio": 0.7143
+      },
+      "extraction_error": null,
+      "windowed_summary": {
+        "lcc_ratio": {
+          "mean": 1.0,
+          "std": 0.0,
+          "min": 1.0,
+          "max": 1.0
+        },
+        "lsc_ratio": {
+          "mean": 0.7757,
+          "std": 0.2071,
+          "min": 0.2143,
+          "max": 1.0
+        },
+        "l2_ratio": {
+          "mean": 0.0176,
+          "std": 0.0173,
+          "min": 0.0,
+          "max": 0.0345
+        },
+        "l3_ratio": {
+          "mean": 0.0092,
+          "std": 0.0155,
+          "min": 0.0,
+          "max": 0.037
+        },
+        "density": {
+          "mean": 0.0511,
+          "std": 0.0087,
+          "min": 0.0384,
+          "max": 0.0737
+        },
+        "modularity": {
+          "mean": 0.5429,
+          "std": 0.0494,
+          "min": 0.4483,
+          "max": 0.6537
+        },
+        "fragmentation_index": {
+          "mean": 0.0,
+          "std": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "recurrence_index": {
+          "mean": 0.4238,
+          "std": 0.1073,
+          "min": 0.1416,
+          "max": 0.5714
+        }
+      }
+    },
+    {
+      "name": "mania_synthetic_001",
+      "diagnosis": "Bipolar Disorder - Manic Episode",
+      "meets_criteria": false,
+      "word_count": 475,
+      "structural": {
+        "nodes": 216,
+        "edges": 389,
+        "word_count": 475,
+        "lcc": 216,
+        "lcc_ratio": 1.0,
+        "lsc": 214,
+        "lsc_ratio": 0.9907,
+        "num_components": 1,
+        "num_strong_components": 2,
+        "l2": 5,
+        "l3": 16,
+        "l2_ratio": 0.0129,
+        "l3_ratio": 0.0411,
+        "density": 0.0084,
+        "asp": 5.6288,
+        "diameter": 14,
+        "avg_in_degree": 1.8009,
+        "avg_out_degree": 1.8009,
+        "max_in_degree": 26,
+        "max_out_degree": 20,
+        "clustering_coefficient": 0.0926,
+        "modularity": 0.5459,
+        "fragmentation_index": 0.0,
+        "recurrence_index": 0.5905
+      },
+      "semantic": {
+        "clinical_count": 9,
+        "semantic_count": 12,
+        "total_entities": 21,
+        "relationship_count": 11,
+        "clinical_ratio": 0.4286,
+        "clinical_density": 0.0,
+        "semantic_density": 0.0,
+        "cross_density": 0.0,
+        "overall_density": 0.0,
+        "symptom_count": 5,
+        "criterion_count": 3,
+        "treatment_count": 0,
+        "trigger_count": 1,
+        "person_count": 2,
+        "place_count": 2,
+        "centrality_mean": 0.14,
+        "centrality_max": 0.3781,
+        "centrality_std": 0.131,
+        "centrality_self": 0.1366,
+        "centrality_negative": null
+      },
+      "llm_provider": "groq",
+      "llm_model": "llama-3.3-70b-versatile",
+      "clinical_indicators": {
+        "fragmentation_index": 0.0,
+        "recurrence_index": 0.5905,
+        "clinical_content_ratio": 0.4286
+      },
+      "extraction_error": null,
+      "windowed_summary": {
+        "lcc_ratio": {
+          "mean": 1.0,
+          "std": 0.0,
+          "min": 1.0,
+          "max": 1.0
+        },
+        "lsc_ratio": {
+          "mean": 0.6682,
+          "std": 0.2575,
+          "min": 0.0333,
+          "max": 1.0
+        },
+        "l2_ratio": {
+          "mean": 0.0046,
+          "std": 0.0173,
+          "min": 0.0,
+          "max": 0.0769
+        },
+        "l3_ratio": {
+          "mean": 0.0174,
+          "std": 0.0307,
+          "min": 0.0,
+          "max": 0.1071
+        },
+        "density": {
+          "mean": 0.0425,
+          "std": 0.006,
+          "min": 0.0333,
+          "max": 0.0684
+        },
+        "modularity": {
+          "mean": 0.5806,
+          "std": 0.0433,
+          "min": 0.4435,
+          "max": 0.6593
+        },
+        "fragmentation_index": {
+          "mean": 0.0,
+          "std": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "recurrence_index": {
+          "mean": 0.3736,
+          "std": 0.1547,
+          "min": 0.0167,
+          "max": 0.7308
+        }
+      }
+    },
+    {
+      "name": "mania_synthetic_002",
+      "diagnosis": "Bipolar Disorder - Manic Episode",
+      "meets_criteria": true,
+      "word_count": 516,
+      "structural": {
+        "nodes": 223,
+        "edges": 395,
+        "word_count": 516,
+        "lcc": 223,
+        "lcc_ratio": 1.0,
+        "lsc": 223,
+        "lsc_ratio": 1.0,
+        "num_components": 1,
+        "num_strong_components": 1,
+        "l2": 2,
+        "l3": 9,
+        "l2_ratio": 0.0051,
+        "l3_ratio": 0.0228,
+        "density": 0.008,
+        "asp": 5.6845,
+        "diameter": 13,
+        "avg_in_degree": 1.7713,
+        "avg_out_degree": 1.7713,
+        "max_in_degree": 28,
+        "max_out_degree": 16,
+        "clustering_coefficient": 0.0405,
+        "modularity": 0.5543,
+        "fragmentation_index": 0.0,
+        "recurrence_index": 0.5506
+      },
+      "semantic": {
+        "clinical_count": 14,
+        "semantic_count": 8,
+        "total_entities": 22,
+        "relationship_count": 9,
+        "clinical_ratio": 0.6364,
+        "clinical_density": 0.0,
+        "semantic_density": 0.0,
+        "cross_density": 0.0,
+        "overall_density": 0.0,
+        "symptom_count": 9,
+        "criterion_count": 4,
+        "treatment_count": 0,
+        "trigger_count": 0,
+        "person_count": 3,
+        "place_count": 1,
+        "centrality_mean": 0.0949,
+        "centrality_max": 0.3214,
+        "centrality_std": 0.1111,
+        "centrality_self": 0.0643,
+        "centrality_negative": null
+      },
+      "llm_provider": "groq",
+      "llm_model": "llama-3.3-70b-versatile",
+      "clinical_indicators": {
+        "fragmentation_index": 0.0,
+        "recurrence_index": 0.5506,
+        "clinical_content_ratio": 0.6364
+      },
+      "extraction_error": null,
+      "windowed_summary": {
+        "lcc_ratio": {
+          "mean": 1.0,
+          "std": 0.0,
+          "min": 1.0,
+          "max": 1.0
+        },
+        "lsc_ratio": {
+          "mean": 0.6937,
+          "std": 0.2463,
+          "min": 0.0333,
+          "max": 1.0
+        },
+        "l2_ratio": {
+          "mean": 0.004,
+          "std": 0.0112,
+          "min": 0.0,
+          "max": 0.0385
+        },
+        "l3_ratio": {
+          "mean": 0.004,
+          "std": 0.0112,
+          "min": 0.0,
+          "max": 0.037
+        },
+        "density": {
+          "mean": 0.0427,
+          "std": 0.0052,
+          "min": 0.0333,
+          "max": 0.0563
+        },
+        "modularity": {
+          "mean": 0.5732,
+          "std": 0.0457,
+          "min": 0.4496,
+          "max": 0.6593
+        },
+        "fragmentation_index": {
+          "mean": 0.0,
+          "std": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "recurrence_index": {
+          "mean": 0.3589,
+          "std": 0.1296,
+          "min": 0.0167,
+          "max": 0.569
+        }
+      }
+    },
+    {
+      "name": "mania_synthetic_003",
+      "diagnosis": "Bipolar Disorder - Manic Episode",
+      "meets_criteria": true,
+      "word_count": 437,
+      "structural": {
+        "nodes": 200,
+        "edges": 353,
+        "word_count": 437,
+        "lcc": 200,
+        "lcc_ratio": 1.0,
+        "lsc": 198,
+        "lsc_ratio": 0.99,
+        "num_components": 1,
+        "num_strong_components": 2,
+        "l2": 6,
+        "l3": 10,
+        "l2_ratio": 0.017,
+        "l3_ratio": 0.0283,
+        "density": 0.0089,
+        "asp": 5.6016,
+        "diameter": 13,
+        "avg_in_degree": 1.765,
+        "avg_out_degree": 1.765,
+        "max_in_degree": 27,
+        "max_out_degree": 18,
+        "clustering_coefficient": 0.0727,
+        "modularity": 0.5549,
+        "fragmentation_index": 0.0,
+        "recurrence_index": 0.5687
+      },
+      "semantic": {
+        "clinical_count": 13,
+        "semantic_count": 9,
+        "total_entities": 22,
+        "relationship_count": 12,
+        "clinical_ratio": 0.5909,
+        "clinical_density": 0.0,
+        "semantic_density": 0.0,
+        "cross_density": 0.0,
+        "overall_density": 0.0,
+        "symptom_count": 8,
+        "criterion_count": 2,
+        "treatment_count": 2,
+        "trigger_count": 1,
+        "person_count": 3,
+        "place_count": 0,
+        "centrality_mean": 0.1392,
+        "centrality_max": 0.4116,
+        "centrality_std": 0.1294,
+        "centrality_self": 0.1358,
+        "centrality_negative": null
+      },
+      "llm_provider": "groq",
+      "llm_model": "llama-3.3-70b-versatile",
+      "clinical_indicators": {
+        "fragmentation_index": 0.0,
+        "recurrence_index": 0.5687,
+        "clinical_content_ratio": 0.5909
+      },
+      "extraction_error": null,
+      "windowed_summary": {
+        "lcc_ratio": {
+          "mean": 1.0,
+          "std": 0.0,
+          "min": 1.0,
+          "max": 1.0
+        },
+        "lsc_ratio": {
+          "mean": 0.7141,
+          "std": 0.1871,
+          "min": 0.2143,
+          "max": 1.0
+        },
+        "l2_ratio": {
+          "mean": 0.0074,
+          "std": 0.0195,
+          "min": 0.0,
+          "max": 0.0741
+        },
+        "l3_ratio": {
+          "mean": 0.0165,
+          "std": 0.0306,
+          "min": 0.0,
+          "max": 0.1071
+        },
+        "density": {
+          "mean": 0.0451,
+          "std": 0.0062,
+          "min": 0.0357,
+          "max": 0.0643
+        },
+        "modularity": {
+          "mean": 0.5598,
+          "std": 0.0423,
+          "min": 0.4435,
+          "max": 0.651
+        },
+        "fragmentation_index": {
+          "mean": 0.0,
+          "std": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "recurrence_index": {
+          "mean": 0.3975,
+          "std": 0.125,
+          "min": 0.1071,
+          "max": 0.7222
+        }
+      }
+    },
+    {
+      "name": "depression_synthetic_001",
+      "diagnosis": "Major Depressive Disorder",
+      "meets_criteria": false,
+      "word_count": 321,
+      "structural": {
+        "nodes": 104,
+        "edges": 242,
+        "word_count": 321,
+        "lcc": 104,
+        "lcc_ratio": 1.0,
+        "lsc": 104,
+        "lsc_ratio": 1.0,
+        "num_components": 1,
+        "num_strong_components": 1,
+        "l2": 10,
+        "l3": 28,
+        "l2_ratio": 0.0413,
+        "l3_ratio": 0.1157,
+        "density": 0.0226,
+        "asp": 4.0451,
+        "diameter": 10,
+        "avg_in_degree": 2.3269,
+        "avg_out_degree": 2.3269,
+        "max_in_degree": 29,
+        "max_out_degree": 16,
+        "clustering_coefficient": 0.1729,
+        "modularity": 0.4224,
+        "fragmentation_index": 0.0,
+        "recurrence_index": 0.7727
+      },
+      "semantic": {
+        "clinical_count": 14,
+        "semantic_count": 5,
+        "total_entities": 19,
+        "relationship_count": 15,
+        "clinical_ratio": 0.7368,
+        "clinical_density": 0.0,
+        "semantic_density": 0.0,
+        "cross_density": 0.0,
+        "overall_density": 0.0,
+        "symptom_count": 9,
+        "criterion_count": 4,
+        "treatment_count": 0,
+        "trigger_count": 1,
+        "person_count": 2,
+        "place_count": 1,
+        "centrality_mean": 0.3322,
+        "centrality_max": 0.6944,
+        "centrality_std": 0.1702,
+        "centrality_self": 0.3839,
+        "centrality_negative": 0.4036
+      },
+      "llm_provider": "groq",
+      "llm_model": "llama-3.3-70b-versatile",
+      "clinical_indicators": {
+        "fragmentation_index": 0.0,
+        "recurrence_index": 0.7727,
+        "clinical_content_ratio": 0.7368
+      },
+      "extraction_error": null,
+      "windowed_summary": {
+        "lcc_ratio": {
+          "mean": 1.0,
+          "std": 0.0,
+          "min": 1.0,
+          "max": 1.0
+        },
+        "lsc_ratio": {
+          "mean": 0.8014,
+          "std": 0.1836,
+          "min": 0.2917,
+          "max": 1.0
+        },
+        "l2_ratio": {
+          "mean": 0.0137,
+          "std": 0.0179,
+          "min": 0.0,
+          "max": 0.0714
+        },
+        "l3_ratio": {
+          "mean": 0.0277,
+          "std": 0.031,
+          "min": 0.0,
+          "max": 0.1111
+        },
+        "density": {
+          "mean": 0.0563,
+          "std": 0.0085,
+          "min": 0.0446,
+          "max": 0.0819
+        },
+        "modularity": {
+          "mean": 0.4971,
+          "std": 0.0458,
+          "min": 0.3597,
+          "max": 0.6023
+        },
+        "fragmentation_index": {
+          "mean": 0.0,
+          "std": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "recurrence_index": {
+          "mean": 0.4698,
+          "std": 0.1035,
+          "min": 0.1458,
+          "max": 0.6724
+        }
+      }
+    },
+    {
+      "name": "depression_synthetic_002",
+      "diagnosis": "Major Depressive Disorder",
+      "meets_criteria": true,
+      "word_count": 277,
+      "structural": {
+        "nodes": 99,
+        "edges": 220,
+        "word_count": 277,
+        "lcc": 99,
+        "lcc_ratio": 1.0,
+        "lsc": 99,
+        "lsc_ratio": 1.0,
+        "num_components": 1,
+        "num_strong_components": 1,
+        "l2": 10,
+        "l3": 21,
+        "l2_ratio": 0.0455,
+        "l3_ratio": 0.0955,
+        "density": 0.0227,
+        "asp": 4.2723,
+        "diameter": 12,
+        "avg_in_degree": 2.2222,
+        "avg_out_degree": 2.2222,
+        "max_in_degree": 20,
+        "max_out_degree": 14,
+        "clustering_coefficient": 0.1423,
+        "modularity": 0.4402,
+        "fragmentation_index": 0.0,
+        "recurrence_index": 0.7364
+      },
+      "semantic": {
+        "clinical_count": 12,
+        "semantic_count": 3,
+        "total_entities": 15,
+        "relationship_count": 9,
+        "clinical_ratio": 0.8,
+        "clinical_density": 0.0,
+        "semantic_density": 0.0,
+        "cross_density": 0.0,
+        "overall_density": 0.0,
+        "symptom_count": 8,
+        "criterion_count": 3,
+        "treatment_count": 0,
+        "trigger_count": 1,
+        "person_count": 2,
+        "place_count": 1,
+        "centrality_mean": 0.1368,
+        "centrality_max": 0.3889,
+        "centrality_std": 0.14,
+        "centrality_self": 0.1415,
+        "centrality_negative": 0.0778
+      },
+      "llm_provider": "groq",
+      "llm_model": "llama-3.3-70b-versatile",
+      "clinical_indicators": {
+        "fragmentation_index": 0.0,
+        "recurrence_index": 0.7364,
+        "clinical_content_ratio": 0.8
+      },
+      "extraction_error": null,
+      "windowed_summary": {
+        "lcc_ratio": {
+          "mean": 1.0,
+          "std": 0.0,
+          "min": 1.0,
+          "max": 1.0
+        },
+        "lsc_ratio": {
+          "mean": 0.8522,
+          "std": 0.1386,
+          "min": 0.3704,
+          "max": 1.0
+        },
+        "l2_ratio": {
+          "mean": 0.0157,
+          "std": 0.0209,
+          "min": 0.0,
+          "max": 0.0714
+        },
+        "l3_ratio": {
+          "mean": 0.0215,
+          "std": 0.0254,
+          "min": 0.0,
+          "max": 0.0714
+        },
+        "density": {
+          "mean": 0.0564,
+          "std": 0.0086,
+          "min": 0.0399,
+          "max": 0.0819
+        },
+        "modularity": {
+          "mean": 0.5155,
+          "std": 0.0389,
+          "min": 0.4158,
+          "max": 0.6153
+        },
+        "fragmentation_index": {
+          "mean": 0.0,
+          "std": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "recurrence_index": {
+          "mean": 0.4847,
+          "std": 0.099,
+          "min": 0.1852,
+          "max": 0.7069
+        }
+      }
+    },
+    {
+      "name": "depression_synthetic_003",
+      "diagnosis": "Major Depressive Disorder",
+      "meets_criteria": false,
+      "word_count": 275,
+      "structural": {
+        "nodes": 106,
+        "edges": 226,
+        "word_count": 275,
+        "lcc": 106,
+        "lcc_ratio": 1.0,
+        "lsc": 106,
+        "lsc_ratio": 1.0,
+        "num_components": 1,
+        "num_strong_components": 1,
+        "l2": 10,
+        "l3": 27,
+        "l2_ratio": 0.0442,
+        "l3_ratio": 0.1195,
+        "density": 0.0203,
+        "asp": 4.0505,
+        "diameter": 10,
+        "avg_in_degree": 2.1321,
+        "avg_out_degree": 2.1321,
+        "max_in_degree": 25,
+        "max_out_degree": 19,
+        "clustering_coefficient": 0.1702,
+        "modularity": 0.4374,
+        "fragmentation_index": 0.0,
+        "recurrence_index": 0.7832
+      },
+      "semantic": {
+        "clinical_count": 0,
+        "semantic_count": 0,
+        "total_entities": 0,
+        "relationship_count": 0,
+        "clinical_ratio": 0.0,
+        "clinical_density": 0.0,
+        "semantic_density": 0.0,
+        "cross_density": 0.0,
+        "overall_density": 0.0,
+        "symptom_count": 0,
+        "criterion_count": 0,
+        "treatment_count": 0,
+        "trigger_count": 0,
+        "person_count": 0,
+        "place_count": 0,
+        "centrality_mean": 0.0,
+        "centrality_max": 0.0,
+        "centrality_std": 0.0,
+        "centrality_self": null,
+        "centrality_negative": null
+      },
+      "llm_provider": null,
+      "llm_model": null,
+      "clinical_indicators": {
+        "fragmentation_index": 0.0,
+        "recurrence_index": 0.7832,
+        "clinical_content_ratio": 0.0
+      },
+      "extraction_error": "Groq API returned status 429: {\"error\":{\"message\":\"Rate limit reached for model `llama-3.3-70b-versatile` in organization `org_01kfe04jref4ws5dvm7ran4nh4` service tier `on_demand` on tokens per minute (TPM): Limit 12000, Used 11337, Requested 1064. Please try again in 2.005s. Need more tokens? Upgrade to Dev Tier today at https://console.groq.com/settings/billing\",\"type\":\"tokens\",\"code\":\"rate_limit_exceeded\"}}\n",
+      "windowed_summary": {
+        "lcc_ratio": {
+          "mean": 1.0,
+          "std": 0.0,
+          "min": 1.0,
+          "max": 1.0
+        },
+        "lsc_ratio": {
+          "mean": 0.8296,
+          "std": 0.1471,
+          "min": 0.25,
+          "max": 1.0
+        },
+        "l2_ratio": {
+          "mean": 0.013,
+          "std": 0.0172,
+          "min": 0.0,
+          "max": 0.069
+        },
+        "l3_ratio": {
+          "mean": 0.0139,
+          "std": 0.0236,
+          "min": 0.0,
+          "max": 0.0714
+        },
+        "density": {
+          "mean": 0.0521,
+          "std": 0.0068,
+          "min": 0.0384,
+          "max": 0.0731
+        },
+        "modularity": {
+          "mean": 0.5189,
+          "std": 0.0445,
+          "min": 0.4227,
+          "max": 0.6486
+        },
+        "fragmentation_index": {
+          "mean": 0.0,
+          "std": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "recurrence_index": {
+          "mean": 0.4556,
+          "std": 0.09,
+          "min": 0.125,
+          "max": 0.6724
+        }
+      }
+    }
+  ],
+  "by_disorder": {
+    "Schizophrenia": {
+      "disorder": "Schizophrenia",
+      "count": 3,
+      "meets_criteria_count": 1,
+      "structural": {
+        "avg_lcc_ratio": 1.0,
+        "avg_lsc_ratio": 0.989,
+        "avg_l2_ratio": 0.0181,
+        "avg_l3_ratio": 0.0209,
+        "avg_density": 0.0165,
+        "avg_modularity": 0.5359,
+        "avg_fragmentation": 0.0,
+        "avg_recurrence": 0.5544
+      },
+      "semantic": {
+        "avg_clinical_count": 14.0,
+        "avg_semantic_count": 8.0,
+        "avg_clinical_ratio": 0.6386,
+        "avg_relationships": 14.33,
+        "avg_centrality_mean": 0.2177
+      }
+    },
+    "Bipolar Disorder - Manic Episode": {
+      "disorder": "Bipolar Disorder - Manic Episode",
+      "count": 3,
+      "meets_criteria_count": 2,
+      "structural": {
+        "avg_lcc_ratio": 1.0,
+        "avg_lsc_ratio": 0.9936,
+        "avg_l2_ratio": 0.0116,
+        "avg_l3_ratio": 0.0307,
+        "avg_density": 0.0084,
+        "avg_modularity": 0.5517,
+        "avg_fragmentation": 0.0,
+        "avg_recurrence": 0.5699
+      },
+      "semantic": {
+        "avg_clinical_count": 12.0,
+        "avg_semantic_count": 9.67,
+        "avg_clinical_ratio": 0.5519,
+        "avg_relationships": 10.67,
+        "avg_centrality_mean": 0.1247
+      }
+    },
+    "Major Depressive Disorder": {
+      "disorder": "Major Depressive Disorder",
+      "count": 3,
+      "meets_criteria_count": 1,
+      "structural": {
+        "avg_lcc_ratio": 1.0,
+        "avg_lsc_ratio": 1.0,
+        "avg_l2_ratio": 0.0437,
+        "avg_l3_ratio": 0.1102,
+        "avg_density": 0.0219,
+        "avg_modularity": 0.4333,
+        "avg_fragmentation": 0.0,
+        "avg_recurrence": 0.7641
+      },
+      "semantic": {
+        "avg_clinical_count": 8.67,
+        "avg_semantic_count": 2.67,
+        "avg_clinical_ratio": 0.5123,
+        "avg_relationships": 8.0,
+        "avg_centrality_mean": 0.1563
+      }
+    }
+  }
+}
