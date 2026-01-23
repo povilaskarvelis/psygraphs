@@ -145,21 +145,6 @@ psygraphs/
 
 ---
 
-## Troubleshooting
-
-```bash
-# Neo4j not connecting
-docker ps && docker start neo4j
-
-# Check Ollama
-ollama serve && ollama list
-
-# Clear Neo4j database
-python -c "from neo4j import GraphDatabase; d=GraphDatabase.driver('bolt://localhost:7687',auth=('neo4j','password123')); d.session().run('MATCH (n) DETACH DELETE n'); print('Cleared')"
-```
-
----
-
 ## Example Visualizations
 
 ### Metrics Summary
@@ -179,3 +164,19 @@ Example word-transition network visualization:
 Entity-relationship network in Neo4j:
 
 ![Semantic Graph](images/semantic_example.png)
+
+---
+
+## Troubleshooting
+
+```bash
+# Neo4j not connecting
+docker ps && docker start neo4j
+
+# Check Ollama
+ollama serve && ollama list
+
+# Clear Neo4j database
+python -c "from neo4j import GraphDatabase; d=GraphDatabase.driver('bolt://localhost:7687',auth=('neo4j','password123')); d.session().run('MATCH (n) DETACH DELETE n'); print('Cleared')"
+```
+
