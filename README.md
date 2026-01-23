@@ -147,12 +147,6 @@ psygraphs/
 
 ## Example Visualizations
 
-### Metrics Summary
-
-Comparison of structural and semantic metrics across disorders:
-
-![Metrics Summary](images/metrics_summary_example.png)
-
 ### Structural Speech Graph
 
 Example word-transition network visualization:
@@ -164,6 +158,12 @@ Example word-transition network visualization:
 Entity-relationship network in Neo4j:
 
 ![Semantic Graph](images/semantic_example.png)
+
+### Metrics Summary
+
+Comparison of structural and semantic metrics across disorders:
+
+![Metrics Summary](images/metrics_summary_example.png)
 
 ---
 
