@@ -15,12 +15,24 @@ import networkx as nx
 
 # Make matplotlib optional
 try:
+    import matplotlib
+    # Use non-interactive backend to avoid crashes (must be set before pyplot import)
+    matplotlib.use('Agg')
     import matplotlib.pyplot as plt
     import matplotlib.patches as mpatches
     MATPLOTLIB_AVAILABLE = True
 except ImportError:
     MATPLOTLIB_AVAILABLE = False
     plt = None
+except Exception as e:
+    # If backend setup fails, try without setting backend
+    try:
+        import matplotlib.pyplot as plt
+        import matplotlib.patches as mpatches
+        MATPLOTLIB_AVAILABLE = True
+    except ImportError:
+        MATPLOTLIB_AVAILABLE = False
+        plt = None
 
 from psygraphs.structural.speech_graph import build_speech_graph, build_patient_speech_graph
 from psygraphs.structural.metrics import compute_structural_metrics
