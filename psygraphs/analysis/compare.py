@@ -130,6 +130,9 @@ class CombinedMetrics:
     # Windowed structural summary (when --windowed)
     windowed_summary: Optional[dict] = None
     
+    # Store full extraction for Neo4j visualization
+    extraction_data: Optional[dict] = None
+    
     def to_dict(self) -> dict:
         d = {
             'name': self.name,
@@ -146,6 +149,8 @@ class CombinedMetrics:
         }
         if self.windowed_summary is not None:
             d['windowed_summary'] = _round_windowed_summary(self.windowed_summary)
+        if self.extraction_data is not None:
+            d['extraction'] = self.extraction_data
         return d
 
 
@@ -283,6 +288,8 @@ def analyze_transcript(
             # Store provider info for display
             result.llm_provider = extraction.provider
             result.llm_model = extraction.model
+            # Store full extraction for Neo4j visualization
+            result.extraction_data = extraction.to_dict()
     
     return result
 

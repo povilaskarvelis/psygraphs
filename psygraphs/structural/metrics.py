@@ -20,6 +20,16 @@ Key metrics and their clinical interpretation (standard metrics from Mota et al.
 - ASP: Average Shortest Path - measures network efficiency
 - Modularity: Community structure strength (high in healthy, low in disordered)
 
+Z-Score Normalization:
+  Metrics are compared against null model random graphs (Erdős-Rényi) with the
+  same number of nodes and edges. This determines if observed values are
+  statistically meaningful vs what you'd expect by chance given graph size.
+  
+  Z = (observed - mean_random) / std_random
+  
+  |Z| > 2: significant deviation from random
+  |Z| > 3: highly significant
+
 Note: We use only standard metrics from the literature. For fragmentation assessment,
 use LCC_ratio and LSC_ratio directly. For recurrence assessment, use L2_ratio,
 L3_ratio, and LSC_ratio directly.
@@ -27,6 +37,7 @@ L3_ratio, and LSC_ratio directly.
 
 from dataclasses import dataclass, field
 from typing import Optional
+import statistics
 
 import networkx as nx
 
@@ -97,6 +108,310 @@ class StructuralMetrics:
             'clustering_coefficient': round(self.clustering_coefficient, 4),
             'modularity': round(self.modularity, 4),
         }
+
+
+@dataclass
+class NullModelStats:
+    """Statistics from null model (random graph) ensemble."""
+    
+    metric_name: str = ""
+    observed: float = 0.0
+    null_mean: float = 0.0
+    null_std: float = 0.0
+    z_score: float = 0.0
+    n_permutations: int = 0
+    
+    def to_dict(self) -> dict:
+        return {
+            'metric': self.metric_name,
+            'observed': round(self.observed, 4),
+            'null_mean': round(self.null_mean, 4),
+            'null_std': round(self.null_std, 4),
+            'z_score': round(self.z_score, 4),
+            'n_permutations': self.n_permutations,
+        }
+
+
+@dataclass
+class NormalizedMetrics:
+    """
+    Structural metrics with z-score normalization against null model.
+    
+    Z-scores indicate how many standard deviations the observed metric
+    deviates from what would be expected in a random graph with the
+    same number of nodes and edges.
+    
+    Interpretation:
+        |Z| > 2: significantly different from random (p < 0.05)
+        |Z| > 3: highly significant (p < 0.003)
+        
+    For clinical metrics:
+        - LCC z-score < -2: significant fragmentation (schizophrenia marker)
+        - L2/L3 z-score > 2: significant recurrence (mania marker)
+        - Modularity z-score > 2: significant clustering (healthy)
+    """
+    
+    # Raw metrics
+    raw: StructuralMetrics = field(default_factory=StructuralMetrics)
+    
+    # Z-scored metrics (key clinical indicators)
+    lcc_z: NullModelStats = field(default_factory=NullModelStats)
+    lsc_z: NullModelStats = field(default_factory=NullModelStats)
+    l2_z: NullModelStats = field(default_factory=NullModelStats)
+    l3_z: NullModelStats = field(default_factory=NullModelStats)
+    modularity_z: NullModelStats = field(default_factory=NullModelStats)
+    clustering_z: NullModelStats = field(default_factory=NullModelStats)
+    
+    def to_dict(self) -> dict:
+        return {
+            'raw': self.raw.to_dict(),
+            'z_scores': {
+                'lcc': self.lcc_z.to_dict(),
+                'lsc': self.lsc_z.to_dict(),
+                'l2': self.l2_z.to_dict(),
+                'l3': self.l3_z.to_dict(),
+                'modularity': self.modularity_z.to_dict(),
+                'clustering': self.clustering_z.to_dict(),
+            }
+        }
+
+
+def generate_null_graph(n_nodes: int, n_edges: int, seed: Optional[int] = None) -> nx.DiGraph:
+    """
+    Generate a random directed graph (Erdős-Rényi model) with given size.
+    
+    This is the standard null model for speech graph analysis - a random
+    graph with the same number of nodes and edges as the observed graph.
+    
+    Args:
+        n_nodes: Number of nodes
+        n_edges: Number of edges
+        seed: Random seed for reproducibility
+        
+    Returns:
+        Random directed graph
+    """
+    if n_nodes < 2 or n_edges < 1:
+        return nx.DiGraph()
+    
+    # Maximum possible edges in directed graph
+    max_edges = n_nodes * (n_nodes - 1)
+    n_edges = min(n_edges, max_edges)
+    
+    return nx.gnm_random_graph(n_nodes, n_edges, seed=seed, directed=True)
+
+
+def compute_null_metrics(n_nodes: int, n_edges: int, n_permutations: int = 100) -> dict:
+    """
+    Compute metric distributions from null model ensemble.
+    
+    Generates n_permutations random graphs and computes metrics on each,
+    returning mean and std for each metric.
+    
+    Args:
+        n_nodes: Number of nodes in observed graph
+        n_edges: Number of edges in observed graph
+        n_permutations: Number of random graphs to generate (default 100)
+        
+    Returns:
+        Dict with mean/std for each metric
+    """
+    if n_nodes < 2 or n_edges < 1:
+        return {
+            'lcc_ratio': {'mean': 0.0, 'std': 0.0},
+            'lsc_ratio': {'mean': 0.0, 'std': 0.0},
+            'l2_ratio': {'mean': 0.0, 'std': 0.0},
+            'l3_ratio': {'mean': 0.0, 'std': 0.0},
+            'modularity': {'mean': 0.0, 'std': 0.0},
+            'clustering': {'mean': 0.0, 'std': 0.0},
+        }
+    
+    # Collect metrics from random graphs
+    lcc_vals = []
+    lsc_vals = []
+    l2_vals = []
+    l3_vals = []
+    mod_vals = []
+    clust_vals = []
+    
+    for i in range(n_permutations):
+        G_rand = generate_null_graph(n_nodes, n_edges, seed=i)
+        
+        # LCC ratio
+        lcc, _ = compute_lcc(G_rand)
+        lcc_vals.append(lcc / n_nodes if n_nodes > 0 else 0.0)
+        
+        # LSC ratio
+        lsc, _ = compute_lsc(G_rand)
+        lsc_vals.append(lsc / n_nodes if n_nodes > 0 else 0.0)
+        
+        # L2 ratio
+        l2 = count_loops_2(G_rand)
+        l2_vals.append(l2 / n_edges if n_edges > 0 else 0.0)
+        
+        # L3 ratio
+        l3 = count_loops_3(G_rand)
+        l3_vals.append(l3 / n_edges if n_edges > 0 else 0.0)
+        
+        # Modularity
+        mod_vals.append(compute_modularity(G_rand))
+        
+        # Clustering
+        clust_vals.append(compute_clustering(G_rand))
+    
+    def safe_stats(vals):
+        if not vals:
+            return {'mean': 0.0, 'std': 0.0}
+        mean = statistics.mean(vals)
+        std = statistics.stdev(vals) if len(vals) > 1 else 0.0
+        return {'mean': mean, 'std': std}
+    
+    return {
+        'lcc_ratio': safe_stats(lcc_vals),
+        'lsc_ratio': safe_stats(lsc_vals),
+        'l2_ratio': safe_stats(l2_vals),
+        'l3_ratio': safe_stats(l3_vals),
+        'modularity': safe_stats(mod_vals),
+        'clustering': safe_stats(clust_vals),
+    }
+
+
+def compute_z_score(observed: float, null_mean: float, null_std: float) -> float:
+    """
+    Compute z-score: how many standard deviations from null model mean.
+    
+    Args:
+        observed: Observed metric value
+        null_mean: Mean from null model ensemble
+        null_std: Standard deviation from null model
+        
+    Returns:
+        Z-score (0 if std is 0)
+    """
+    if null_std == 0 or null_std is None:
+        return 0.0
+    return (observed - null_mean) / null_std
+
+
+def compute_normalized_metrics(
+    G: nx.DiGraph, 
+    n_permutations: int = 100
+) -> NormalizedMetrics:
+    """
+    Compute structural metrics with z-score normalization against null model.
+    
+    This is the recommended function for clinical analysis as it determines
+    whether observed patterns are statistically meaningful vs random.
+    
+    Args:
+        G: NetworkX DiGraph built from speech transcript
+        n_permutations: Number of random graphs for null model (default 100)
+        
+    Returns:
+        NormalizedMetrics with both raw values and z-scores
+        
+    Example:
+        >>> G = build_speech_graph("I feel anxious and worried...")
+        >>> norm = compute_normalized_metrics(G)
+        >>> print(f"LCC z-score: {norm.lcc_z.z_score:.2f}")  # < -2 = fragmented
+        >>> print(f"L3 z-score: {norm.l3_z.z_score:.2f}")   # > 2 = recursive
+    """
+    result = NormalizedMetrics()
+    
+    # Compute raw metrics
+    result.raw = compute_structural_metrics(G)
+    
+    n_nodes = result.raw.nodes
+    n_edges = result.raw.edges
+    
+    # Compute null model statistics
+    null_stats = compute_null_metrics(n_nodes, n_edges, n_permutations)
+    
+    # LCC z-score
+    result.lcc_z = NullModelStats(
+        metric_name='lcc_ratio',
+        observed=result.raw.lcc_ratio,
+        null_mean=null_stats['lcc_ratio']['mean'],
+        null_std=null_stats['lcc_ratio']['std'],
+        z_score=compute_z_score(
+            result.raw.lcc_ratio,
+            null_stats['lcc_ratio']['mean'],
+            null_stats['lcc_ratio']['std']
+        ),
+        n_permutations=n_permutations
+    )
+    
+    # LSC z-score
+    result.lsc_z = NullModelStats(
+        metric_name='lsc_ratio',
+        observed=result.raw.lsc_ratio,
+        null_mean=null_stats['lsc_ratio']['mean'],
+        null_std=null_stats['lsc_ratio']['std'],
+        z_score=compute_z_score(
+            result.raw.lsc_ratio,
+            null_stats['lsc_ratio']['mean'],
+            null_stats['lsc_ratio']['std']
+        ),
+        n_permutations=n_permutations
+    )
+    
+    # L2 z-score
+    result.l2_z = NullModelStats(
+        metric_name='l2_ratio',
+        observed=result.raw.l2_ratio,
+        null_mean=null_stats['l2_ratio']['mean'],
+        null_std=null_stats['l2_ratio']['std'],
+        z_score=compute_z_score(
+            result.raw.l2_ratio,
+            null_stats['l2_ratio']['mean'],
+            null_stats['l2_ratio']['std']
+        ),
+        n_permutations=n_permutations
+    )
+    
+    # L3 z-score
+    result.l3_z = NullModelStats(
+        metric_name='l3_ratio',
+        observed=result.raw.l3_ratio,
+        null_mean=null_stats['l3_ratio']['mean'],
+        null_std=null_stats['l3_ratio']['std'],
+        z_score=compute_z_score(
+            result.raw.l3_ratio,
+            null_stats['l3_ratio']['mean'],
+            null_stats['l3_ratio']['std']
+        ),
+        n_permutations=n_permutations
+    )
+    
+    # Modularity z-score
+    result.modularity_z = NullModelStats(
+        metric_name='modularity',
+        observed=result.raw.modularity,
+        null_mean=null_stats['modularity']['mean'],
+        null_std=null_stats['modularity']['std'],
+        z_score=compute_z_score(
+            result.raw.modularity,
+            null_stats['modularity']['mean'],
+            null_stats['modularity']['std']
+        ),
+        n_permutations=n_permutations
+    )
+    
+    # Clustering z-score
+    result.clustering_z = NullModelStats(
+        metric_name='clustering',
+        observed=result.raw.clustering_coefficient,
+        null_mean=null_stats['clustering']['mean'],
+        null_std=null_stats['clustering']['std'],
+        z_score=compute_z_score(
+            result.raw.clustering_coefficient,
+            null_stats['clustering']['mean'],
+            null_stats['clustering']['std']
+        ),
+        n_permutations=n_permutations
+    )
+    
+    return result
 
 
 def count_loops_2(G: nx.DiGraph) -> int:

@@ -18,6 +18,7 @@ import argparse
 import json
 import os
 import sys
+import time
 from pathlib import Path
 
 
@@ -156,6 +157,11 @@ def cmd_analyze(args):
                 if metrics.llm_model:
                     provider_display += f" ({metrics.llm_model})"
                 print(f"    ✓ Using {provider_display}")
+                
+                # Rate limit delay for Groq API (12k tokens/min limit)
+                if metrics.llm_provider == "groq" and i < len(conversations) - 1:
+                    time.sleep(8)  # Wait 8 seconds between requests to avoid rate limits
+                    
         except Exception as e:
             print(f"    Error: {e}")
     
@@ -183,6 +189,21 @@ def cmd_analyze(args):
         output_path.parent.mkdir(parents=True, exist_ok=True)
         export_analysis(results, str(output_path))
         print(f"\nResults exported to: {output_path}")
+    
+    # Store to Neo4j if requested (uses stored extraction from results)
+    if getattr(args, 'neo4j', False) and not args.structural_only:
+        print("\nStoring to Neo4j (clearing previous data)...")
+        # Build extraction data from results
+        conv_with_extraction = []
+        for r, conv in zip(results, conversations):
+            c = dict(conv)
+            if r.extraction_data:
+                c['extraction'] = r.extraction_data
+            conv_with_extraction.append(c)
+        _store_results_to_neo4j(conv_with_extraction)
+        print("\nNeo4j updated! Open http://localhost:7474 to visualize.")
+    elif getattr(args, 'neo4j', False) and args.structural_only:
+        print("\nWarning: --neo4j requires semantic extraction. Remove --structural-only to use.")
     
     return 0
 
@@ -456,7 +477,101 @@ def cmd_visualize(args):
     for g in generated:
         if g not in (report_md.name, metrics_png.name):
             print(f"  {g}")
+    
+    # Store to Neo4j if requested
+    if getattr(args, 'neo4j', False):
+        print("\nStoring to Neo4j (clearing previous data)...")
+        _store_results_to_neo4j(conv_data_list)
+        print("\nNeo4j updated! Open http://localhost:7474 to visualize.")
+    
     return 0
+
+
+def _store_results_to_neo4j(conv_data_list: list[dict]):
+    """Store extraction results from analysis output to Neo4j."""
+    from psygraphs.semantic.neo4j_store import Neo4jStore
+    from psygraphs.semantic.extractor import (
+        ExtractionResult, Entity, Relationship, Participant
+    )
+    
+    with Neo4jStore() as store:
+        # Clear all previous data
+        print("  Clearing existing data...")
+        store.clear_all()
+        
+        stored = 0
+        for conv in conv_data_list:
+            name = conv.get('name', 'unknown')
+            diagnosis = conv.get('diagnosis', '')
+            extraction_data = conv.get('extraction')
+            
+            if not extraction_data:
+                print(f"  [{name}] No extraction data - skipping")
+                continue
+            
+            # Reconstruct ExtractionResult from stored data
+            extraction = ExtractionResult()
+            
+            # Participants
+            for p in extraction_data.get('participants', []):
+                extraction.participants.append(Participant(
+                    role=p.get('role', ''),
+                    name=p.get('name', ''),
+                ))
+            
+            # Clinical entities
+            for e in extraction_data.get('clinical_entities', []):
+                extraction.clinical_entities.append(Entity(
+                    name=e.get('name', ''),
+                    type=e.get('type', ''),
+                    category='clinical',
+                    speaker=e.get('speaker', ''),
+                    context=e.get('context', 'MENTIONS'),
+                ))
+            
+            # Semantic entities
+            for e in extraction_data.get('semantic_entities', []):
+                extraction.semantic_entities.append(Entity(
+                    name=e.get('name', ''),
+                    type=e.get('type', ''),
+                    category='semantic',
+                    speaker=e.get('speaker', ''),
+                    context=e.get('context', 'MENTIONS'),
+                ))
+            
+            # Relationships
+            for r in extraction_data.get('relationships', []):
+                extraction.relationships.append(Relationship(
+                    from_entity=r.get('from', ''),
+                    to_entity=r.get('to', ''),
+                    rel_type=r.get('type', 'RELATES_TO'),
+                    description=r.get('description', ''),
+                    speaker=r.get('speaker', ''),
+                ))
+            
+            # Store in Neo4j
+            result = store.store_extraction(
+                episode_name=name,
+                diagnosis=diagnosis,
+                extraction=extraction,
+                clear_existing=False,  # Already cleared all
+            )
+            
+            if result.success:
+                print(f"  [{name}] {result.clinical_count} clinical, {result.semantic_count} semantic entities")
+                stored += 1
+            else:
+                print(f"  [{name}] Error: {result.error}")
+        
+        # Summary
+        stats = store.get_all_stats()
+        print(f"\n  Neo4j Summary:")
+        print(f"    Episodes: {stats['episodes']}")
+        print(f"    Speakers: {stats['speakers']}")
+        print(f"    Entities: {stats['total_entities']} ({stats['clinical_entities']} clinical, {stats['semantic_entities']} semantic)")
+        print(f"    Patient reported: {stats['patient_reported_symptoms']}")
+        print(f"    Patient denied: {stats['patient_denied_symptoms']}")
+        print(f"    Doctor inquired: {stats['doctor_inquired']}")
 
 
 def main():
@@ -548,6 +663,11 @@ def main():
         action="store_true",
         help="Remove stopwords from structural analysis",
     )
+    analyze_parser.add_argument(
+        "--neo4j",
+        action="store_true",
+        help="Store results in Neo4j (clears previous data first)",
+    )
     analyze_parser.set_defaults(func=cmd_analyze)
     
     # Structural command
@@ -631,6 +751,11 @@ def main():
         "--output-dir", "-o",
         default="results",
         help="Output directory for charts and report (default: results)",
+    )
+    viz_parser.add_argument(
+        "--neo4j",
+        action="store_true",
+        help="Store extraction results in Neo4j (clears previous data first)",
     )
     viz_parser.set_defaults(func=cmd_visualize)
     

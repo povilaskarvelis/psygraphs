@@ -12,6 +12,11 @@ networkx>=3.0
 # Install with: pip install spacy && python -m spacy download en_core_web_sm
 spacy>=3.5.0
 
+# Biomedical NLP (Optional - for UMLS entity linking)
+# Install with: pip install scispacy
+# Then download model: pip install https://s3-us-west-2.amazonaws.com/ai2-s2-scispacy/releases/v0.5.4/en_core_sci_md-0.5.4.tar.gz
+scispacy>=0.5.0
+
 # Neo4j (Semantic Graph Storage)
 neo4j>=5.0.0
 
@@ -20,7 +25,6 @@ fastapi>=0.100.0
 uvicorn>=0.23.0
 
 # Visualization (Optional)
-pyvis>=0.3.0
 matplotlib>=3.7.0
 
 # Legacy dependency (can be removed if not using graphiti)

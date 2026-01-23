@@ -33,27 +33,45 @@ GROQ_BASE_URL = "https://api.groq.com/openai/v1"
 
 
 @dataclass
+class Participant:
+    """Represents a participant in the conversation (doctor or patient)."""
+    role: str  # "doctor" or "patient"
+    name: str
+    
+    def to_dict(self) -> dict:
+        return {
+            "role": self.role,
+            "name": self.name,
+        }
+
+
+@dataclass
 class Entity:
-    """Represents an extracted entity."""
+    """Represents an extracted entity with speaker attribution."""
     name: str
     type: str  # symptom, criterion, treatment, trigger, person, place, object, topic
     category: str = ""  # "clinical" or "semantic"
+    speaker: str = ""  # "doctor" or "patient" - who mentioned this entity
+    context: str = ""  # "REPORTS", "DENIES", "INQUIRES", "OBSERVES", "MENTIONS"
     
     def to_dict(self) -> dict:
         return {
             "name": self.name,
             "type": self.type,
             "category": self.category,
+            "speaker": self.speaker,
+            "context": self.context,
         }
 
 
 @dataclass
 class Relationship:
-    """Represents a relationship between entities."""
+    """Represents a relationship between entities with speaker attribution."""
     from_entity: str
     to_entity: str
     rel_type: str
     description: str = ""
+    speaker: str = ""  # who expressed this relationship
     
     def to_dict(self) -> dict:
         return {
@@ -61,12 +79,14 @@ class Relationship:
             "to": self.to_entity,
             "type": self.rel_type,
             "description": self.description,
+            "speaker": self.speaker,
         }
 
 
 @dataclass
 class ExtractionResult:
-    """Container for extraction results."""
+    """Container for extraction results with speaker attribution."""
+    participants: list[Participant] = field(default_factory=list)
     clinical_entities: list[Entity] = field(default_factory=list)
     semantic_entities: list[Entity] = field(default_factory=list)
     relationships: list[Relationship] = field(default_factory=list)
@@ -85,38 +105,120 @@ class ExtractionResult:
             return 0.0
         return len(self.clinical_entities) / self.total_entities
     
+    @property
+    def patient_reported_symptoms(self) -> list[Entity]:
+        """Get symptoms that the patient reported having."""
+        return [e for e in self.clinical_entities 
+                if e.type == "symptom" and e.speaker == "patient" and e.context == "REPORTS"]
+    
+    @property
+    def patient_denied_symptoms(self) -> list[Entity]:
+        """Get symptoms that the patient explicitly denied."""
+        return [e for e in self.clinical_entities 
+                if e.type == "symptom" and e.speaker == "patient" and e.context == "DENIES"]
+    
+    @property
+    def doctor_inquired_symptoms(self) -> list[Entity]:
+        """Get symptoms the doctor asked about."""
+        return [e for e in self.clinical_entities 
+                if e.type == "symptom" and e.speaker == "doctor" and e.context == "INQUIRES"]
+    
     def to_dict(self) -> dict:
         return {
+            "participants": [p.to_dict() for p in self.participants],
             "clinical_entities": [e.to_dict() for e in self.clinical_entities],
             "semantic_entities": [e.to_dict() for e in self.semantic_entities],
             "relationships": [r.to_dict() for r in self.relationships],
             "total_entities": self.total_entities,
             "clinical_ratio": round(self.clinical_ratio, 4),
+            "patient_reported_symptoms": len(self.patient_reported_symptoms),
+            "patient_denied_symptoms": len(self.patient_denied_symptoms),
+            "doctor_inquired_symptoms": len(self.doctor_inquired_symptoms),
             "error": self.error,
             "provider": self.provider,
             "model": self.model,
         }
 
 
-# Extraction prompt template
-EXTRACTION_PROMPT = """You are a clinical entity extractor. Analyze this mental health interview transcript and extract entities and relationships.
+# DSM-5 Criteria Reference for guided extraction
+DSM_CRITERIA = """
+=== DSM-5 SYMPTOM REFERENCE (use canonical names when possible) ===
+
+MAJOR DEPRESSIVE EPISODE (requires 5+ symptoms for 2+ weeks):
+- Depressed mood (sad, empty, hopeless, tearful)
+- Anhedonia (loss of interest or pleasure in activities)
+- Weight/appetite change (significant loss or gain)
+- Sleep disturbance (insomnia or hypersomnia)
+- Psychomotor changes (agitation or retardation)
+- Fatigue (loss of energy)
+- Worthlessness or excessive guilt
+- Concentration problems (difficulty thinking/deciding)
+- Suicidal ideation (thoughts of death, plans)
+
+GENERALIZED ANXIETY DISORDER (excessive worry for 6+ months):
+- Excessive worry (difficult to control)
+- Restlessness (feeling on edge)
+- Fatigue (easily tired)
+- Concentration problems
+- Irritability
+- Muscle tension
+- Sleep disturbance
+
+SCHIZOPHRENIA (2+ symptoms for 1+ month):
+- Delusions (fixed false beliefs)
+- Hallucinations (auditory, visual, etc.)
+- Disorganized speech (derailment, incoherence)
+- Disorganized or catatonic behavior
+- Negative symptoms (flat affect, alogia, avolition)
+
+MANIA/HYPOMANIA (elevated mood for 7+ days / 4+ days):
+- Elevated or irritable mood
+- Grandiosity (inflated self-esteem)
+- Decreased need for sleep
+- Pressured speech (more talkative)
+- Racing thoughts (flight of ideas)
+- Distractibility
+- Increased goal-directed activity
+- Risky behavior (spending, sexual, investments)
+"""
+
+# Extraction prompt template with speaker attribution and DSM guidance
+EXTRACTION_PROMPT = """You are a clinical entity extractor specializing in psychiatric assessments. 
+Analyze this mental health interview transcript and extract entities WITH SPEAKER ATTRIBUTION.
+
+{dsm_criteria}
+
+{umls_hints}
+
+=== EXTRACTION RULES ===
+
+For EACH entity, identify:
+1. WHO mentioned it (doctor or patient)
+2. The CONTEXT of how it was mentioned:
+   - REPORTS: Patient claims to experience/have this (e.g., "I feel anxious")
+   - DENIES: Patient explicitly denies experiencing this (e.g., "No, I don't have hallucinations")
+   - INQUIRES: Doctor asks about this (e.g., "Do you have trouble sleeping?")
+   - OBSERVES: Doctor notes observing this (e.g., "I notice you seem restless")
+   - MENTIONS: General mention without specific claim
 
 EXTRACT TWO TYPES OF ENTITIES:
 
-1. CLINICAL ENTITIES (mental health specific):
-   - Symptoms: anxiety, worry, depression, fatigue, sleep problems, attention issues, restlessness, irritability, muscle tension, hyperactivity, fidgeting, hallucinations, delusions, paranoia, disorganized speech, flat affect, etc.
-   - DSM Criteria: duration mentions ("6 months", "since March"), frequency ("more days than not", "every day"), impairment domains (work, school, home, social)
-   - Treatments: medications (sertraline, bupropion, lithium), therapy types (CBT), coping strategies (meditation, breathing exercises)
-   - Triggers: job loss, stress, life events that cause symptoms
+1. CLINICAL ENTITIES (use DSM canonical names when possible):
+   - Symptoms: Match to DSM criteria above (e.g., "feeling down" → "Depressed mood")
+   - DSM Criteria: duration ("6 months", "2 weeks"), frequency ("every day"), impairment domains
+   - Treatments: medications, therapy types, coping strategies
+   - Triggers: life events, stressors that cause symptoms
 
-2. SEMANTIC ENTITIES (general concepts mentioned):
-   - People: patient name, clinician name, family members, friends
-   - Places/Settings: school, work, home, clinic
-   - Objects: anything physical mentioned
+2. SEMANTIC ENTITIES:
+   - People: family members, friends, coworkers (NOT the doctor/patient themselves)
+   - Places/Settings: school, work, home
    - Topics: abstract concepts, activities discussed
 
-EXTRACT RELATIONSHIPS between entities:
-   - HAS_SYMPTOM: patient experiences a symptom
+EXTRACT RELATIONSHIPS with speaker attribution:
+   - REPORTS_SYMPTOM: patient reports experiencing a symptom
+   - DENIES_SYMPTOM: patient denies having a symptom
+   - INQUIRES_ABOUT: doctor asks about something
+   - OBSERVES: doctor observes something
    - TRIGGERS: something causes/triggers a symptom
    - TREATS: treatment addresses a symptom
    - DURATION: how long something has lasted
@@ -126,14 +228,18 @@ EXTRACT RELATIONSHIPS between entities:
 
 Return ONLY valid JSON in this exact format (no other text):
 {{
+  "participants": [
+    {{"role": "doctor", "name": "clinician name from transcript"}},
+    {{"role": "patient", "name": "patient name from transcript"}}
+  ],
   "clinical_entities": [
-    {{"name": "entity name", "type": "symptom|criterion|treatment|trigger"}}
+    {{"name": "DSM canonical name or entity", "type": "symptom|criterion|treatment|trigger", "speaker": "doctor|patient", "context": "REPORTS|DENIES|INQUIRES|OBSERVES|MENTIONS"}}
   ],
   "semantic_entities": [
-    {{"name": "entity name", "type": "person|place|object|topic"}}
+    {{"name": "entity name", "type": "person|place|object|topic", "speaker": "doctor|patient"}}
   ],
   "relationships": [
-    {{"from": "entity name", "to": "entity name", "type": "relationship type", "description": "brief description"}}
+    {{"from": "speaker or entity", "to": "entity name", "type": "relationship type", "description": "brief description", "speaker": "doctor|patient"}}
   ]
 }}
 
@@ -150,12 +256,17 @@ def extract_entities(
     groq_api_key: Optional[str] = None,
     groq_model: Optional[str] = None,
     timeout: int = 120,
+    use_umls_hints: bool = True,
+    use_dsm_criteria: bool = True,
 ) -> ExtractionResult:
     """
     Extract clinical and semantic entities from a transcript using LLM.
     
     Supports both Ollama (local) and Groq (remote, more powerful, free tier).
     Groq is used if API key is provided, otherwise falls back to Ollama.
+    
+    Uses DSM-5 criteria in prompt for guided extraction and optionally
+    pre-extracts UMLS entities as hints to improve accuracy.
     
     Args:
         transcript: Clinical interview transcript text
@@ -164,19 +275,34 @@ def extract_entities(
         groq_api_key: Groq API key (uses env if None, enables Groq if set)
         groq_model: Groq model name (default: llama-3.1-70b-versatile)
         timeout: Request timeout in seconds
+        use_umls_hints: Pre-extract UMLS entities as hints (requires scispacy)
+        use_dsm_criteria: Include DSM-5 criteria in prompt
         
     Returns:
         ExtractionResult with entities, relationships, and any errors
     """
+    # Get UMLS hints if enabled and available
+    umls_hints = ""
+    if use_umls_hints:
+        try:
+            from psygraphs.semantic.umls_linker import get_umls_hints, is_available
+            if is_available():
+                umls_hints = get_umls_hints(transcript)
+        except ImportError:
+            pass  # scispacy not installed
+    
+    # Build prompt with optional DSM criteria and UMLS hints
+    dsm_section = DSM_CRITERIA if use_dsm_criteria else ""
+    
     # Check if Groq should be used (has API key)
     api_key = groq_api_key or GROQ_API_KEY
     
     if api_key:
         # Use Groq (OpenAI-compatible API)
-        return _extract_with_groq(transcript, api_key, groq_model or GROQ_MODEL, timeout)
+        return _extract_with_groq(transcript, api_key, groq_model or GROQ_MODEL, timeout, dsm_section, umls_hints)
     else:
         # Use Ollama (local)
-        return _extract_with_ollama(transcript, ollama_url, ollama_model, timeout)
+        return _extract_with_ollama(transcript, ollama_url, ollama_model, timeout, dsm_section, umls_hints)
 
 
 def _extract_with_groq(
@@ -184,9 +310,15 @@ def _extract_with_groq(
     api_key: str,
     model: str,
     timeout: int,
+    dsm_criteria: str = "",
+    umls_hints: str = "",
 ) -> ExtractionResult:
     """Extract entities using Groq (OpenAI-compatible API)."""
-    prompt = EXTRACTION_PROMPT.format(transcript=transcript)
+    prompt = EXTRACTION_PROMPT.format(
+        transcript=transcript,
+        dsm_criteria=dsm_criteria,
+        umls_hints=umls_hints,
+    )
     
     try:
         response = requests.post(
@@ -245,12 +377,18 @@ def _extract_with_ollama(
     ollama_url: Optional[str],
     ollama_model: Optional[str],
     timeout: int,
+    dsm_criteria: str = "",
+    umls_hints: str = "",
 ) -> ExtractionResult:
     """Extract entities using Ollama (local)."""
     url = ollama_url or OLLAMA_URL
     model = ollama_model or OLLAMA_MODEL
     
-    prompt = EXTRACTION_PROMPT.format(transcript=transcript)
+    prompt = EXTRACTION_PROMPT.format(
+        transcript=transcript,
+        dsm_criteria=dsm_criteria,
+        umls_hints=umls_hints,
+    )
     
     try:
         response = requests.post(
@@ -324,28 +462,44 @@ def _parse_json_response(response_text: str) -> Optional[dict]:
 
 
 def _convert_to_result(parsed: dict, raw_response: str) -> ExtractionResult:
-    """Convert parsed JSON to ExtractionResult with typed objects."""
+    """Convert parsed JSON to ExtractionResult with typed objects and speaker attribution."""
     result = ExtractionResult(raw_response=raw_response)
     
-    # Process clinical entities
+    # Process participants first (to filter them from semantic entities later)
+    participant_names = set()
+    for item in parsed.get("participants", []):
+        if item.get("role") and item.get("name"):
+            result.participants.append(Participant(
+                role=item["role"].lower(),
+                name=item["name"],
+            ))
+            participant_names.add(item["name"].lower())
+    
+    # Process clinical entities with speaker attribution
     for item in parsed.get("clinical_entities", []):
         if item.get("name"):
             result.clinical_entities.append(Entity(
                 name=item["name"],
                 type=item.get("type", "unknown"),
                 category="clinical",
+                speaker=item.get("speaker", "").lower(),
+                context=item.get("context", "MENTIONS").upper(),
             ))
     
-    # Process semantic entities
+    # Process semantic entities with speaker attribution
+    # Filter out participants (doctor/patient) to avoid duplication
     for item in parsed.get("semantic_entities", []):
-        if item.get("name"):
+        name = item.get("name", "")
+        if name and name.lower() not in participant_names:
             result.semantic_entities.append(Entity(
-                name=item["name"],
+                name=name,
                 type=item.get("type", "unknown"),
                 category="semantic",
+                speaker=item.get("speaker", "").lower(),
+                context=item.get("context", "MENTIONS").upper(),
             ))
     
-    # Process relationships
+    # Process relationships with speaker attribution
     for item in parsed.get("relationships", []):
         from_name = item.get("from")
         to_name = item.get("to")
@@ -355,6 +509,7 @@ def _convert_to_result(parsed: dict, raw_response: str) -> ExtractionResult:
                 to_entity=to_name,
                 rel_type=item.get("type", "RELATES_TO").upper().replace(" ", "_"),
                 description=item.get("description", ""),
+                speaker=item.get("speaker", "").lower(),
             ))
     
     return result

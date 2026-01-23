@@ -234,10 +234,10 @@ def _get_metric(s: Any, key: str, default: float = 0.0) -> float:
 def visualize_metrics_summary(
     summaries: dict[str, Any],
     output_path: Optional[str] = None,
-    figsize: tuple = (14, 10),
+    figsize: tuple = (14, 12),
 ) -> None:
     """
-    Bar chart of key metrics by disorder (structural + semantic).
+    Bar chart of all metrics by disorder (structural + semantic KG).
     """
     if not MATPLOTLIB_AVAILABLE:
         print("matplotlib not installed. Install with: pip install matplotlib")
@@ -245,42 +245,74 @@ def visualize_metrics_summary(
     disorders = list(summaries.keys())
     if not disorders:
         return
-    fig, axes = plt.subplots(2, 1, figsize=figsize, sharex=True)
+    
+    fig, axes = plt.subplots(2, 1, figsize=figsize)
     x = range(len(disorders))
+    
+    # Panel 1: Structural metrics
     width = 0.15
     struct_metrics = ["avg_lcc_ratio", "avg_lsc_ratio", "avg_l2_ratio", "avg_l3_ratio", "avg_modularity"]
-    struct_labels = ["LCC", "LSC", "L2", "L3", "Mod"]
-    # Professional muted color palette for structural metrics
-    struct_colors = ['#2E86AB', '#A23B72', '#6A994E', '#C73E1D', '#8B7355']  # Blue, Purple, Green, Red, Brown
+    struct_labels = ["LCC", "LSC", "L2", "L3", "Modularity"]
+    struct_colors = ['#2E86AB', '#A23B72', '#6A994E', '#C73E1D', '#8B7355']
+    
     ax_struct = axes[0]
     for i, (key, label) in enumerate(zip(struct_metrics, struct_labels)):
         vals = [_get_metric(summaries[d], key) for d in disorders]
         off = (i - 2) * width
-        ax_struct.bar([xi + off for xi in x], vals, width, label=label, color=struct_colors[i])
-    ax_struct.set_ylabel("Structural")
-    ax_struct.set_title("Structural Metrics by Disorder")
+        bars = ax_struct.bar([xi + off for xi in x], vals, width, label=label, color=struct_colors[i])
+        # Add value labels
+        for bar, val in zip(bars, vals):
+            if val > 0.01:
+                ax_struct.annotate(f'{val:.2f}', xy=(bar.get_x() + bar.get_width()/2, bar.get_height()),
+                                  xytext=(0, 2), textcoords="offset points", ha='center', va='bottom', fontsize=7)
+    
+    ax_struct.set_ylabel("Ratio (0-1)")
+    ax_struct.set_title("Structural Speech Graph Metrics", fontweight='bold')
     ax_struct.set_xticks(list(x))
     ax_struct.set_xticklabels(disorders, rotation=15, ha="right")
     ax_struct.legend(loc="upper right", fontsize=8)
     ax_struct.grid(axis="y", alpha=0.3)
+    ax_struct.set_ylim(0, 1.15)
+    
+    # Panel 2: Semantic KG metrics
     ax_sem = axes[1]
-    width_sem = 0.35
-    sem_metrics = ["avg_clinical_ratio", "avg_centrality_mean"]
-    sem_labels = ["Clinical ratio", "Centrality"]
-    # Professional muted colors for semantic metrics (distinct from structural palette)
-    sem_colors = ['#D2691E', '#708090']  # Chocolate and SlateGray - warm but muted
+    width_sem = 0.15
+    sem_metrics = ["avg_clinical_ratio", "avg_clinical_count", "avg_semantic_count", "avg_relationships", "avg_centrality_mean"]
+    sem_labels = ["Clinical Ratio", "Clinical Entities", "Semantic Entities", "Relationships", "Centrality"]
+    sem_colors = ['#D2691E', '#4682B4', '#32CD32', '#9370DB', '#708090']
+    
+    # Need to normalize for display (different scales)
+    # Get max values for scaling
+    max_vals = {}
+    for key in sem_metrics:
+        vals = [_get_metric(summaries[d], key) for d in disorders]
+        max_vals[key] = max(vals) if max(vals) > 0 else 1
+    
     for i, (key, label) in enumerate(zip(sem_metrics, sem_labels)):
         vals = [_get_metric(summaries[d], key) for d in disorders]
-        off = (i - 0.5) * width_sem
-        ax_sem.bar([xi + off for xi in x], vals, width_sem, label=label, color=sem_colors[i])
-    ax_sem.set_ylabel("Semantic")
+        off = (i - 2) * width_sem
+        bars = ax_sem.bar([xi + off for xi in x], vals, width_sem, label=label, color=sem_colors[i])
+        # Add value labels
+        for bar, val in zip(bars, vals):
+            if val > 0:
+                # Format based on magnitude
+                if val >= 1:
+                    label_txt = f'{val:.1f}'
+                else:
+                    label_txt = f'{val:.2f}'
+                ax_sem.annotate(label_txt, xy=(bar.get_x() + bar.get_width()/2, bar.get_height()),
+                               xytext=(0, 2), textcoords="offset points", ha='center', va='bottom', fontsize=7)
+    
+    ax_sem.set_ylabel("Value")
     ax_sem.set_xlabel("Disorder")
-    ax_sem.set_title("Semantic Metrics by Disorder")
+    ax_sem.set_title("Semantic Knowledge Graph Metrics", fontweight='bold')
     ax_sem.set_xticks(list(x))
     ax_sem.set_xticklabels(disorders, rotation=15, ha="right")
     ax_sem.legend(loc="upper right", fontsize=8)
     ax_sem.grid(axis="y", alpha=0.3)
+    
     plt.tight_layout()
+    
     if output_path:
         plt.savefig(output_path, dpi=150, bbox_inches="tight")
         print(f"Saved to: {output_path}")
@@ -419,50 +451,110 @@ def store_to_neo4j(
         print(f"  Relationships: {stats['total_relationships']}")
 
 
-# Cypher queries for Neo4j Browser visualization
+# Cypher queries for Neo4j Browser visualization (Speaker-Attributed Schema)
 NEO4J_QUERIES = """
-=== NEO4J BROWSER VISUALIZATION QUERIES ===
+=== NEO4J BROWSER VISUALIZATION QUERIES (Speaker-Attributed) ===
 
-1. View ALL data:
+--- BASIC VISUALIZATION ---
+
+1. View complete interview graph (Episode → Speakers → Entities):
+   MATCH (e:Episode)-[:HAS_PARTICIPANT]->(s:Speaker)-[r]->(n:Entity)
+   RETURN e, s, r, n
+
+2. View a specific conversation with all relationships:
+   MATCH (e:Episode {name: 'depression_synthetic_001'})-[:HAS_PARTICIPANT]->(s:Speaker)
+   OPTIONAL MATCH (s)-[r]->(n:Entity)
+   OPTIONAL MATCH (n)-[r2]->(m:Entity)
+   RETURN e, s, r, n, r2, m
+
+3. View ALL data (entire graph):
    MATCH (n)-[r]->(m) RETURN n, r, m
 
-2. View a specific conversation:
-   MATCH (e:Episode {name: 'schizophrenia_synthetic_001'})-[:MENTIONS]->(n)
-   OPTIONAL MATCH (n)-[r]->(m)
-   RETURN e, n, r, m
+--- SPEAKER-ATTRIBUTED QUERIES ---
 
-3. View only Clinical entities:
-   MATCH (e:Episode)-[:MENTIONS]->(n:Clinical)
-   RETURN e, n
+4. What symptoms did the PATIENT REPORT?
+   MATCH (p:Patient)-[:REPORTS_SYMPTOM]->(s:Clinical)
+   RETURN p.episode as episode, collect(s.name) as reported_symptoms
 
-4. Compare two disorders:
-   MATCH (e:Episode)-[:MENTIONS]->(n)
-   WHERE e.diagnosis IN ['Schizophrenia', 'Major Depressive Disorder']
-   OPTIONAL MATCH (n)-[r]->(m)
-   RETURN e, n, r, m
+5. What symptoms did the PATIENT DENY?
+   MATCH (p:Patient)-[:DENIES_SYMPTOM]->(s:Clinical)
+   RETURN p.episode as episode, collect(s.name) as denied_symptoms
 
-5. Find symptom patterns:
-   MATCH (e:Episode)-[:MENTIONS]->(s:Clinical {type: 'symptom'})
-   RETURN e.name, e.diagnosis, collect(s.name) as symptoms
+6. What did the DOCTOR ASK ABOUT?
+   MATCH (d:Doctor)-[:INQUIRES_ABOUT]->(n:Entity)
+   RETURN d.episode as episode, collect(n.name) as inquired_about
 
-6. Count entities by disorder:
-   MATCH (e:Episode)-[:MENTIONS]->(n)
-   RETURN e.diagnosis, 
-          sum(CASE WHEN n:Clinical THEN 1 ELSE 0 END) as clinical,
-          sum(CASE WHEN n:Semantic THEN 1 ELSE 0 END) as semantic
-   ORDER BY clinical DESC
+7. What did the DOCTOR OBSERVE?
+   MATCH (d:Doctor)-[:OBSERVES]->(n:Entity)
+   RETURN d.episode as episode, collect(n.name) as observations
 
-7. Find most connected symptoms:
-   MATCH (s:Clinical)-[r]-()
-   RETURN s.name, s.type, count(r) as connections
-   ORDER BY connections DESC
-   LIMIT 10
+8. Compare patient-reported vs doctor-inquired symptoms:
+   MATCH (e:Episode)-[:HAS_PARTICIPANT]->(p:Patient)
+   MATCH (e)-[:HAS_PARTICIPANT]->(d:Doctor)
+   OPTIONAL MATCH (p)-[:REPORTS_SYMPTOM]->(ps:Clinical)
+   OPTIONAL MATCH (d)-[:INQUIRES_ABOUT]->(ds:Clinical)
+   RETURN e.name, e.diagnosis,
+          collect(DISTINCT ps.name) as patient_reported,
+          collect(DISTINCT ds.name) as doctor_inquired
 
-8. Relationship patterns by disorder:
-   MATCH (e:Episode)-[:MENTIONS]->(n1)-[r]->(n2)
-   WHERE n1 <> n2
-   RETURN e.diagnosis, type(r), count(*) as count
-   ORDER BY e.diagnosis, count DESC
+--- DISORDER COMPARISON ---
+
+9. Speaker patterns by disorder:
+   MATCH (e:Episode)-[:HAS_PARTICIPANT]->(s:Speaker)-[r]->(n:Entity)
+   RETURN e.diagnosis, labels(s)[1] as speaker_type, type(r) as relationship, count(*) as count
+   ORDER BY e.diagnosis, speaker_type, count DESC
+
+10. Symptoms reported vs denied by disorder:
+    MATCH (e:Episode)-[:HAS_PARTICIPANT]->(p:Patient)
+    OPTIONAL MATCH (p)-[:REPORTS_SYMPTOM]->(rs:Clinical)
+    OPTIONAL MATCH (p)-[:DENIES_SYMPTOM]->(ds:Clinical)
+    RETURN e.diagnosis,
+           count(DISTINCT rs) as reported_count,
+           count(DISTINCT ds) as denied_count,
+           collect(DISTINCT rs.name) as reported,
+           collect(DISTINCT ds.name) as denied
+
+--- CLINICAL ANALYSIS ---
+
+11. Most frequently reported symptoms across all patients:
+    MATCH (p:Patient)-[:REPORTS_SYMPTOM]->(s:Clinical)
+    RETURN s.name, count(*) as frequency
+    ORDER BY frequency DESC
+    LIMIT 15
+
+12. Most frequently denied symptoms:
+    MATCH (p:Patient)-[:DENIES_SYMPTOM]->(s:Clinical)
+    RETURN s.name, count(*) as frequency
+    ORDER BY frequency DESC
+    LIMIT 10
+
+13. Symptoms with both reports AND denials (conflicting/important):
+    MATCH (p1:Patient)-[:REPORTS_SYMPTOM]->(s:Clinical)
+    MATCH (p2:Patient)-[:DENIES_SYMPTOM]->(s)
+    RETURN s.name, 
+           count(DISTINCT p1) as patients_reporting,
+           count(DISTINCT p2) as patients_denying
+
+14. Entity centrality (most connected entities):
+    MATCH (n:Entity)-[r]-()
+    RETURN n.name, n.type, count(r) as connections
+    ORDER BY connections DESC
+    LIMIT 15
+
+--- VISUAL GRAPH EXPLORATION ---
+
+15. Star view: One episode with all connections:
+    MATCH path = (e:Episode {name: 'depression_synthetic_001'})-[*1..2]-(n)
+    RETURN path
+
+16. Compare two disorders side by side:
+    MATCH (e:Episode)-[:HAS_PARTICIPANT]->(s:Speaker)-[r]->(n:Entity)
+    WHERE e.diagnosis IN ['Major Depressive Disorder', 'Schizophrenia']
+    RETURN e, s, r, n
+
+17. Patient-centric view (what one patient reported/denied):
+    MATCH (p:Patient {episode: 'depression_synthetic_001'})-[r]->(n:Entity)
+    RETURN p, r, n
 """
 
 def print_neo4j_queries():

@@ -26,12 +26,14 @@ The pipeline uses a **dual-graph approach**:
 Word-to-word transition networks that capture the **topology** of speech:
 - **Nodes**: Unique words (or lemmas)
 - **Edges**: Sequential word transitions
-- **Metrics**: Connectivity (LCC), recurrence (LSC, loops), fragmentation, density
+- **Metrics**: Connectivity (LCC), recurrence (LSC, loops), fragmentation, density, modularity
 
 **Theoretical basis**: Graph topology reflects cognitive organization. Disorders show distinct patterns:
-- **Schizophrenia**: Fragmented (low LCC, disconnected components)
-- **Mania**: Recursive (high LSC, many loops, high recurrence)
-- **Depression**: Rigid (self-focused, restricted variability)
+- **Schizophrenia**: Fragmented (low L2/L3 loops, high modularity, thoughts don't return)
+- **Mania**: Recursive (high L2/L3 loops, topics cycle back)
+- **Depression**: Ruminative (very high L3 loops from circular negative thinking)
+
+**Note on metrics**: For dialogue-based analysis, **L2/L3 loop ratios** and **Modularity** differentiate disorders better than LCC. LCC (Largest Connected Component) is most sensitive in free speech/monologue tasks where truly disconnected utterances can occur. In clinical interviews, the dialogue structure maintains sequential connectivity.
 
 ### 2. Semantic Knowledge Graphs
 Entity-relationship networks that capture the **content** of speech:
@@ -95,9 +97,9 @@ python -m psygraphs analyze --input data/synthetic/*.json --output results/full_
 python -m psygraphs compare --input results/full_analysis.json
 
 # 6. Explore visualizations
-# - Interactive graphs: Open results/*_speech_graph.html in browser
-# - Static graphs: View results/*_matplotlib.png and results/disorder_comparison*.png
-# - Semantic graphs: Open http://localhost:7474
+# - Speech graphs: View results/*_speech_graph.png
+# - Comparison charts: View results/disorder_comparison.png and disorder_metrics_summary.png
+# - Semantic graphs: Open http://localhost:7474 (Neo4j browser)
 ```
 
 ---
@@ -119,7 +121,7 @@ psygraphs/
 │   └── depression.py    # Rigid speech patterns
 ├── analysis/            # Combined analysis
 │   ├── compare.py      # Compare disorders
-│   └── visualize.py     # Visualization (Pyvis, matplotlib)
+│   └── visualize.py     # Visualization (matplotlib)
 └── cli.py               # Command-line interface
 ```
 
@@ -135,6 +137,7 @@ psygraphs/
 | **Docker** | Runs Neo4j | [Install Docker](https://docs.docker.com/get-docker/) |
 | **Groq Account** | Free remote LLM (recommended) | [Sign up](https://console.groq.com) |
 | **Ollama** (optional) | Local LLM | [Install Ollama](https://ollama.ai) |
+| **scispaCy** (optional) | Biomedical NLP / UMLS entity linking | See setup below |
 
 ### Step 1: Clone and Setup
 
@@ -148,6 +151,13 @@ source venv/bin/activate
 
 # Install dependencies
 pip install -r requirements.txt
+
+# Optional: Install spaCy model for lemmatization
+python -m spacy download en_core_web_sm
+
+# Optional: Install scispaCy for biomedical NLP / UMLS entity linking
+pip install scispacy
+pip install https://s3-us-west-2.amazonaws.com/ai2-s2-scispacy/releases/v0.5.4/en_core_sci_md-0.5.4.tar.gz
 ```
 
 ### Step 2: Start Neo4j
@@ -264,35 +274,22 @@ python -m psygraphs structural --text "Patient says..."
 
 ## Visualization
 
-The pipeline generates multiple visualization types to explore both structural and semantic dimensions of speech data.
+The pipeline generates visualization types to explore both structural and semantic dimensions of speech data.
 
 ### Structural Speech Graphs
 
-**1. Interactive Network Graphs (Pyvis/HTML)**
-- **Location**: `results/*_speech_graph.html`
-- **Features**: Interactive drag, zoom, hover for node details
-- **Generated**: Automatically during analysis
-- **Examples**:
-  - `depression_speech_graph.html` - Shows rigid, self-focused patterns
-  - `mania_speech_graph.html` - Shows flight of ideas and high connectivity
-  - `schizophrenia_speech_graph.html` - Shows fragmented, disconnected structure
-
-**2. Static Network Visualizations (Matplotlib)**
-- **Location**: `results/*_matplotlib.png`
-- **Features**: Publication-quality static images with layouts optimized for different graph topologies
-- **Examples**:
-  - `depression_synthetic_001_matplotlib.png`
-  - `mania_synthetic_001_matplotlib.png`
-  - `schizophrenia_synthetic_001_matplotlib.png`
-
-**3. Individual Speech Graph Snapshots**
+**Speech Graph Visualizations**
 - **Location**: `results/*_speech_graph.png`
-- **Features**: Quick PNG exports of individual conversation graphs
-- Generated for each conversation during analysis
+- **Features**: Clear 2D network visualizations showing word-transition networks with node sizes and colors indicating word frequency and connectivity
+- **Generated**: During analysis via `psygraphs visualize` command
+- **Examples**:
+  - `depression_synthetic_001_speech_graph.png` - Shows rigid, self-focused patterns
+  - `mania_synthetic_001_speech_graph.png` - Shows flight of ideas and high connectivity
+  - `schizophrenia_synthetic_001_speech_graph.png` - Shows fragmented, disconnected structure
 
 ### Comparative Visualizations
 
-**4. Disorder Comparison Plots**
+**Disorder Comparison Plots**
 - **Location**: `results/disorder_comparison*.png`
 - **Features**: Side-by-side metrics across disorders
 - **What it shows**: 
@@ -300,7 +297,7 @@ The pipeline generates multiple visualization types to explore both structural a
   - Semantic metrics (Clinical ratio, Entity counts, Relationships)
   - Clear differentiation between disorder signatures
 
-**5. Metrics Summary**
+**Metrics Summary**
 - **Location**: `results/disorder_metrics_summary.png`
 - **Features**: Comprehensive heatmap or summary visualization
 - **What it shows**: All key metrics at a glance across all analyzed conversations
@@ -347,8 +344,7 @@ python -m psygraphs analyze --input data/synthetic/*.json --output results/full_
 python -m psygraphs compare --input results/full_analysis.json
 
 # 4. Explore results
-# - Open HTML files in browser for interactive graphs
-# - View PNG files for static snapshots
+# - View PNG files for speech graph visualizations
 # - Open Neo4j browser for semantic graphs
 ```
 
@@ -358,24 +354,102 @@ python -m psygraphs compare --input results/full_analysis.json
 
 ### Structural Metrics
 
-| Metric | Description | Disorder Signature |
-|--------|-------------|-------------------|
-| **LCC** (Largest Connected Component) | Global connectivity | Low in Schizophrenia (fragmentation) |
-| **LSC** (Largest Strongly Connected Component) | Strong connectivity/recurrence | High in Mania (recursive speech) |
-| **L2/L3 Loops** | 2-3 node cycles (ratios) | High in Mania (rapid topic cycling) |
-| **Density** | Edge density | Varies by disorder |
-| **Modularity** | Community structure | High in healthy, low in disordered |
-| **ASP** | Average Shortest Path | Network efficiency measure |
+| Metric | Description | Best For | Disorder Signature |
+|--------|-------------|----------|-------------------|
+| **L3 Loops** | 3-node cycles (ratio) | **Dialogue** | **High in Depression** (rumination), Low in Schizophrenia |
+| **L2 Loops** | 2-node cycles (ratio) | **Dialogue** | Higher in Depression, Low in Schizophrenia |
+| **Modularity** | Community structure | **Dialogue** | **High in Schizophrenia** (disconnected thought clusters) |
+| **LCC** (Largest Connected Component) | Global connectivity | **Monologue** | Low in Schizophrenia (fragmentation) |
+| **LSC** (Largest Strongly Connected Component) | Strong connectivity | Both | High in Mania (recursive speech) |
+| **Density** | Edge density | Both | Varies by disorder |
 
-**Note:** We use only standard metrics from Mota et al. (2012). For fragmentation assessment, use **LCC_ratio** and **LSC_ratio** directly (low values indicate fragmentation). For recurrence assessment, use **L2_ratio**, **L3_ratio**, and **LSC_ratio** directly (high values indicate recursive speech patterns).
+**Important findings from our analysis:**
+
+| Disorder | L3 Ratio | Modularity | Interpretation |
+|----------|----------|------------|----------------|
+| **Depression** | 0.338 (highest) | 0.312 (lowest) | Circular rumination on negative themes |
+| **Mania** | 0.138 (medium) | 0.358 (medium) | Topics cycle back but with forward momentum |
+| **Schizophrenia** | 0.014 (lowest) | 0.686 (highest) | Thoughts don't return; disconnected clusters |
+
+**Note on LCC**: In dialogue-based analysis, LCC often remains high (~1.0) because the interview structure maintains sequential word flow. **L2/L3 loop ratios** and **Modularity** are more discriminating for clinical interviews. LCC is most sensitive in free speech tasks (dream narratives, picture descriptions) where truly disconnected utterances can occur.
+
+### Z-Score Normalization
+
+Metrics are compared against **null model random graphs** (Erdős-Rényi) with the same number of nodes and edges. This determines if observed values are statistically meaningful vs what you'd expect by chance.
+
+```
+Z = (observed - mean_random) / std_random
+```
+
+| Z-Score | Interpretation |
+|---------|----------------|
+| \|Z\| > 2 | Significantly different from random (p < 0.05) |
+| \|Z\| > 3 | Highly significant (p < 0.003) |
+
+**Clinical interpretation of z-scores:**
+- **LCC z < -2**: Significant fragmentation (schizophrenia marker)
+- **L2/L3 z > 2**: Significant recurrence/rumination (mania/depression marker)
+- **Modularity z > 2**: Significant clustering (healthy organization)
+
+```python
+from psygraphs.structural import build_speech_graph, compute_normalized_metrics
+
+G = build_speech_graph(patient_text)
+norm = compute_normalized_metrics(G, n_permutations=100)
+
+print(f"LCC z-score: {norm.lcc_z.z_score:.2f}")  # < -2 = fragmented
+print(f"L3 z-score: {norm.l3_z.z_score:.2f}")   # > 2 = recursive
+```
 
 ### Semantic Metrics
 
-| Metric | Description | Disorder Signature |
-|--------|-------------|-------------------|
+Standard metrics for characterizing semantic knowledge graphs (from literature):
+
+| Metric | Description | Clinical Interpretation |
+|--------|-------------|------------------------|
+| **Semantic Variability** | Entity type diversity (category_entropy) | **Low in Depression** (fixation on limited themes) |
+| **Closeness Centrality** | How central are self/negative nodes | **High self/negative in Depression** (network collapses around suffering) |
+| **Modularity** | Strength of semantic clusters | **Low in Depression/Anxiety** (rumination blurs distinctions) |
+| **Small-Worldness** | Clustering / ASP ratio | **Altered in Depression** (inefficient semantic search); Loss in Alzheimer's |
+| **PageRank** | Node importance by link structure | High PageRank = central symptoms |
 | **Clinical Ratio** | Clinical entities / Total entities | High in Depression (symptom-focused) |
-| **Relationship Density** | Connections per entity | Varies by disorder |
-| **Entity Diversity** | Unique entity types | Reflects speech content |
+
+**Usage:**
+```python
+from psygraphs.semantic import compute_semantic_metrics
+
+metrics = compute_semantic_metrics(extraction)
+print(f"Small-worldness: {metrics.small_worldness}")  # > 1 = small-world
+print(f"Closeness self: {metrics.closeness_self}")    # High in depression
+print(f"Top PageRank nodes: {metrics.pagerank_top_nodes}")
+```
+
+---
+
+## Methodological Notes
+
+### Dialogue vs Monologue Analysis
+
+The structural speech graph methodology (Mota et al., 2012) was originally developed for **free speech tasks** (dream narratives, picture descriptions). When applying to **clinical dialogue**:
+
+1. **Patient speech is extracted** - Clinician turns are filtered out
+2. **Sequential flow is preserved** - Patient responses maintain word-to-word transitions
+3. **Interview structure affects metrics** - Q&A format segments speech naturally
+
+**Implications:**
+- **LCC** remains high in dialogue (sequential connectivity maintained)
+- **L2/L3 loops** capture whether thoughts return (rumination vs tangentiality)
+- **Modularity** captures thought clustering/fragmentation
+- **Response length matters** - Longer responses reveal more patterns
+
+### Stopwords and Preprocessing
+
+Following standard practice (Mota et al.):
+- **Stopwords are KEPT** (part of natural speech flow)
+- **Interjections retained** (um, uh signal cognitive loading)
+- **Lemmatization optional** (increases connectivity)
+
+Use `--remove-stopwords` flag if analyzing content words only.
 
 ---
 

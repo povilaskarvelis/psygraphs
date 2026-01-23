@@ -4,12 +4,21 @@ Neo4j Storage Layer for Semantic Knowledge Graphs
 Handles all Neo4j database operations for storing extracted entities
 and relationships from clinical interviews.
 
-Graph Schema:
+Graph Schema (Speaker-Attributed):
 - (:Episode) - A clinical interview/conversation
+- (:Speaker:Doctor) - The clinician/interviewer
+- (:Speaker:Patient) - The patient being interviewed
 - (:Entity:Clinical) - Clinical entities (symptoms, treatments, etc.)
 - (:Entity:Semantic) - Semantic entities (people, places, etc.)
-- [:MENTIONS] - Episode mentions an entity
-- [:<REL_TYPE>] - Relationships between entities
+
+Relationships:
+- [:HAS_PARTICIPANT] - Episode has a participant (doctor/patient)
+- [:REPORTS_SYMPTOM] - Patient reports experiencing a symptom
+- [:DENIES_SYMPTOM] - Patient denies having a symptom
+- [:INQUIRES_ABOUT] - Doctor asks about something
+- [:OBSERVES] - Doctor observes something
+- [:MENTIONS] - General mention without specific claim
+- [:<REL_TYPE>] - Entity-to-entity relationships
 """
 
 import os
@@ -19,7 +28,7 @@ from typing import Optional
 from dotenv import load_dotenv
 from neo4j import GraphDatabase, Driver
 
-from psygraphs.semantic.extractor import ExtractionResult, Entity, Relationship
+from psygraphs.semantic.extractor import ExtractionResult, Entity, Relationship, Participant
 
 load_dotenv()
 
@@ -31,13 +40,28 @@ NEO4J_PASSWORD = os.getenv("NEO4J_PASSWORD", "password123")
 
 @dataclass
 class StorageResult:
-    """Result of a storage operation."""
+    """Result of a storage operation with speaker attribution."""
     episode_name: str
     clinical_count: int
     semantic_count: int
     relationship_count: int
     success: bool
     error: Optional[str] = None
+    # Speaker attribution counts
+    speaker_count: int = 0
+    patient_reported: int = 0
+    patient_denied: int = 0
+    doctor_inquired: int = 0
+
+
+# Context to relationship type mapping
+CONTEXT_TO_RELATIONSHIP = {
+    "REPORTS": "REPORTS_SYMPTOM",
+    "DENIES": "DENIES_SYMPTOM",
+    "INQUIRES": "INQUIRES_ABOUT",
+    "OBSERVES": "OBSERVES",
+    "MENTIONS": "MENTIONS",
+}
 
 
 class Neo4jStore:
@@ -116,7 +140,13 @@ class Neo4jStore:
         clear_existing: bool = False,
     ) -> StorageResult:
         """
-        Store an extraction result in Neo4j.
+        Store an extraction result in Neo4j with speaker attribution.
+        
+        Creates:
+        - Episode node for the conversation
+        - Speaker nodes (Doctor, Patient) linked to Episode
+        - Entity nodes linked to Speakers via context-aware relationships
+        - Entity-to-entity relationships
         
         Args:
             episode_name: Unique name for this conversation
@@ -129,15 +159,16 @@ class Neo4jStore:
         """
         self._ensure_connected()
         
+        # Track speaker attribution counts
+        patient_reported = 0
+        patient_denied = 0
+        doctor_inquired = 0
+        
         try:
             with self.driver.session() as session:
                 # Optionally clear existing episode data
                 if clear_existing:
-                    session.run("""
-                        MATCH (e:Episode {name: $name})
-                        OPTIONAL MATCH (e)-[:MENTIONS]->(n:Entity)
-                        DETACH DELETE e, n
-                    """, name=episode_name)
+                    self._clear_episode_data(session, episode_name)
                 
                 # Create Episode node
                 session.run("""
@@ -145,15 +176,30 @@ class Neo4jStore:
                     SET e.diagnosis = $diagnosis
                 """, name=episode_name, diagnosis=diagnosis)
                 
-                # Create Clinical entities
+                # Create Speaker nodes from participants
+                for participant in extraction.participants:
+                    self._create_speaker(session, episode_name, participant)
+                
+                # If no participants extracted, create default speakers
+                if not extraction.participants:
+                    self._create_default_speakers(session, episode_name)
+                
+                # Create Clinical entities with speaker attribution
                 for entity in extraction.clinical_entities:
-                    self._create_entity(session, episode_name, entity, "Clinical")
+                    self._create_entity_with_speaker(session, episode_name, entity, "Clinical")
+                    # Track counts
+                    if entity.speaker == "patient" and entity.context == "REPORTS":
+                        patient_reported += 1
+                    elif entity.speaker == "patient" and entity.context == "DENIES":
+                        patient_denied += 1
+                    elif entity.speaker == "doctor" and entity.context == "INQUIRES":
+                        doctor_inquired += 1
                 
-                # Create Semantic entities
+                # Create Semantic entities with speaker attribution
                 for entity in extraction.semantic_entities:
-                    self._create_entity(session, episode_name, entity, "Semantic")
+                    self._create_entity_with_speaker(session, episode_name, entity, "Semantic")
                 
-                # Create relationships
+                # Create entity-to-entity relationships
                 for rel in extraction.relationships:
                     self._create_relationship(session, episode_name, rel)
             
@@ -163,6 +209,10 @@ class Neo4jStore:
                 semantic_count=len(extraction.semantic_entities),
                 relationship_count=len(extraction.relationships),
                 success=True,
+                speaker_count=len(extraction.participants) or 2,
+                patient_reported=patient_reported,
+                patient_denied=patient_denied,
+                doctor_inquired=doctor_inquired,
             )
             
         except Exception as e:
@@ -175,6 +225,79 @@ class Neo4jStore:
                 error=str(e),
             )
     
+    def _clear_episode_data(self, session, episode_name: str):
+        """Clear all data for an episode including speakers."""
+        session.run("""
+            MATCH (e:Episode {name: $name})
+            OPTIONAL MATCH (e)-[:HAS_PARTICIPANT]->(s:Speaker)
+            OPTIONAL MATCH (s)-[]->(n:Entity)
+            DETACH DELETE e, s, n
+        """, name=episode_name)
+        # Also clean up any orphaned entities for this episode
+        session.run("""
+            MATCH (n:Entity {episode: $name})
+            DETACH DELETE n
+        """, name=episode_name)
+    
+    def _create_speaker(self, session, episode_name: str, participant: Participant):
+        """Create a Speaker node and link to Episode."""
+        label = "Doctor" if participant.role == "doctor" else "Patient"
+        session.run(f"""
+            MERGE (s:Speaker:{label} {{name: $name, episode: $episode, role: $role}})
+            WITH s
+            MATCH (e:Episode {{name: $episode}})
+            MERGE (e)-[:HAS_PARTICIPANT]->(s)
+        """, name=participant.name, episode=episode_name, role=participant.role)
+    
+    def _create_default_speakers(self, session, episode_name: str):
+        """Create default Doctor and Patient speaker nodes when not extracted."""
+        # Create default doctor
+        session.run("""
+            MERGE (s:Speaker:Doctor {name: 'Doctor', episode: $episode, role: 'doctor'})
+            WITH s
+            MATCH (e:Episode {name: $episode})
+            MERGE (e)-[:HAS_PARTICIPANT]->(s)
+        """, episode=episode_name)
+        # Create default patient
+        session.run("""
+            MERGE (s:Speaker:Patient {name: 'Patient', episode: $episode, role: 'patient'})
+            WITH s
+            MATCH (e:Episode {name: $episode})
+            MERGE (e)-[:HAS_PARTICIPANT]->(s)
+        """, episode=episode_name)
+    
+    def _create_entity_with_speaker(
+        self, 
+        session, 
+        episode_name: str, 
+        entity: Entity, 
+        label: str,
+    ):
+        """Create an entity node and link to the appropriate speaker."""
+        # Create entity with appropriate label and speaker/context info
+        session.run(f"""
+            MERGE (n:Entity:{label} {{name: $name, episode: $episode}})
+            SET n.type = $type, n.speaker = $speaker, n.context = $context
+        """, name=entity.name, episode=episode_name, type=entity.type,
+           speaker=entity.speaker, context=entity.context)
+        
+        # Link to speaker with context-aware relationship
+        if entity.speaker:
+            rel_type = CONTEXT_TO_RELATIONSHIP.get(entity.context, "MENTIONS")
+            speaker_label = "Doctor" if entity.speaker == "doctor" else "Patient"
+            session.run(f"""
+                MATCH (s:Speaker:{speaker_label} {{episode: $episode}})
+                MATCH (n:Entity:{label} {{name: $name, episode: $episode}})
+                MERGE (s)-[r:{rel_type}]->(n)
+            """, episode=episode_name, name=entity.name)
+        else:
+            # Fallback: link to Episode if no speaker (backward compatibility)
+            session.run(f"""
+                MATCH (e:Episode {{name: $episode}})
+                MATCH (n:Entity:{label} {{name: $name, episode: $episode}})
+                MERGE (e)-[:MENTIONS]->(n)
+            """, episode=episode_name, name=entity.name)
+    
     def _create_entity(
         self, 
         session, 
@@ -182,19 +305,9 @@ class Neo4jStore:
         entity: Entity, 
         label: str,
     ):
-        """Create an entity node and link to episode."""
-        # Create entity with appropriate label
-        session.run(f"""
-            MERGE (n:Entity:{label} {{name: $name, episode: $episode}})
-            SET n.type = $type
-        """, name=entity.name, episode=episode_name, type=entity.type)
-        
-        # Link to episode
-        session.run(f"""
-            MATCH (e:Episode {{name: $episode}})
-            MATCH (n:Entity:{label} {{name: $name, episode: $episode}})
-            MERGE (e)-[:MENTIONS]->(n)
-        """, episode=episode_name, name=entity.name)
+        """Create an entity node and link to episode (backward compatibility)."""
+        # Delegate to speaker-aware method
+        self._create_entity_with_speaker(session, episode_name, entity, label)
     
     def _create_relationship(
         self,
@@ -202,7 +315,7 @@ class Neo4jStore:
         episode_name: str,
         rel: Relationship,
     ):
-        """Create a relationship between entities."""
+        """Create a relationship between entities with speaker attribution."""
         rel_type = rel.rel_type.upper().replace(" ", "_")
         
         # Try to find entities (could be clinical or semantic)
@@ -210,42 +323,69 @@ class Neo4jStore:
             MATCH (a:Entity {{name: $from_name, episode: $episode}})
             MATCH (b:Entity {{name: $to_name, episode: $episode}})
             MERGE (a)-[r:{rel_type}]->(b)
-            SET r.description = $description
+            SET r.description = $description, r.speaker = $speaker
         """, 
             from_name=rel.from_entity,
             to_name=rel.to_entity,
             episode=episode_name,
             description=rel.description,
+            speaker=rel.speaker,
         )
     
     def get_episode_stats(self, episode_name: str) -> dict:
-        """Get statistics for a specific episode."""
+        """Get statistics for a specific episode including speaker attribution."""
         self._ensure_connected()
         
         with self.driver.session() as session:
             # Clinical count
             result = session.run("""
-                MATCH (e:Episode {name: $name})-[:MENTIONS]->(n:Clinical)
+                MATCH (n:Clinical {episode: $name})
                 RETURN count(n) as count
             """, name=episode_name)
             clinical = result.single()["count"]
             
             # Semantic count
             result = session.run("""
-                MATCH (e:Episode {name: $name})-[:MENTIONS]->(n:Semantic)
+                MATCH (n:Semantic {episode: $name})
                 RETURN count(n) as count
             """, name=episode_name)
             semantic = result.single()["count"]
             
-            # Relationship count
+            # Relationship count (entity-to-entity)
             result = session.run("""
-                MATCH (e:Episode {name: $name})-[:MENTIONS]->(n1:Entity)
-                MATCH (e)-[:MENTIONS]->(n2:Entity)
-                MATCH (n1)-[r]->(n2)
-                WHERE n1 <> n2 AND NOT type(r) = 'MENTIONS'
+                MATCH (n1:Entity {episode: $name})-[r]->(n2:Entity {episode: $name})
+                WHERE n1 <> n2
                 RETURN count(DISTINCT r) as count
             """, name=episode_name)
             rels = result.single()["count"]
+            
+            # Patient reported symptoms
+            result = session.run("""
+                MATCH (s:Patient {episode: $name})-[:REPORTS_SYMPTOM]->(n:Clinical)
+                RETURN count(n) as count
+            """, name=episode_name)
+            patient_reported = result.single()["count"]
+            
+            # Patient denied symptoms
+            result = session.run("""
+                MATCH (s:Patient {episode: $name})-[:DENIES_SYMPTOM]->(n:Clinical)
+                RETURN count(n) as count
+            """, name=episode_name)
+            patient_denied = result.single()["count"]
+            
+            # Doctor inquired
+            result = session.run("""
+                MATCH (s:Doctor {episode: $name})-[:INQUIRES_ABOUT]->(n:Entity)
+                RETURN count(n) as count
+            """, name=episode_name)
+            doctor_inquired = result.single()["count"]
+            
+            # Speaker count
+            result = session.run("""
+                MATCH (e:Episode {name: $name})-[:HAS_PARTICIPANT]->(s:Speaker)
+                RETURN count(s) as count
+            """, name=episode_name)
+            speakers = result.single()["count"]
             
             return {
                 "episode": episode_name,
@@ -253,10 +393,14 @@ class Neo4jStore:
                 "semantic_entities": semantic,
                 "relationships": rels,
                 "total_entities": clinical + semantic,
+                "speakers": speakers,
+                "patient_reported_symptoms": patient_reported,
+                "patient_denied_symptoms": patient_denied,
+                "doctor_inquired": doctor_inquired,
             }
     
     def get_all_stats(self) -> dict:
-        """Get statistics for all episodes."""
+        """Get statistics for all episodes including speaker attribution."""
         self._ensure_connected()
         
         with self.driver.session() as session:
@@ -280,12 +424,41 @@ class Neo4jStore:
             result = session.run("MATCH (e:Episode) RETURN count(e) as count")
             episodes = result.single()["count"]
             
+            # Speakers
+            result = session.run("MATCH (s:Speaker) RETURN count(s) as count")
+            speakers = result.single()["count"]
+            
+            # Patient reported symptoms (across all episodes)
+            result = session.run("""
+                MATCH (s:Patient)-[:REPORTS_SYMPTOM]->(n:Clinical)
+                RETURN count(n) as count
+            """)
+            patient_reported = result.single()["count"]
+            
+            # Patient denied symptoms
+            result = session.run("""
+                MATCH (s:Patient)-[:DENIES_SYMPTOM]->(n:Clinical)
+                RETURN count(n) as count
+            """)
+            patient_denied = result.single()["count"]
+            
+            # Doctor inquired
+            result = session.run("""
+                MATCH (s:Doctor)-[:INQUIRES_ABOUT]->(n:Entity)
+                RETURN count(n) as count
+            """)
+            doctor_inquired = result.single()["count"]
+            
             return {
                 "total_entities": total_entities,
                 "clinical_entities": clinical,
                 "semantic_entities": semantic,
                 "total_relationships": total_rels,
                 "episodes": episodes,
+                "speakers": speakers,
+                "patient_reported_symptoms": patient_reported,
+                "patient_denied_symptoms": patient_denied,
+                "doctor_inquired": doctor_inquired,
             }
     
     def clear_all(self):
@@ -296,15 +469,11 @@ class Neo4jStore:
             session.run("MATCH (n) DETACH DELETE n")
     
     def clear_episode(self, episode_name: str):
-        """Clear data for a specific episode."""
+        """Clear data for a specific episode including speakers."""
         self._ensure_connected()
         
         with self.driver.session() as session:
-            session.run("""
-                MATCH (e:Episode {name: $name})
-                OPTIONAL MATCH (e)-[:MENTIONS]->(n:Entity)
-                DETACH DELETE e, n
-            """, name=episode_name)
+            self._clear_episode_data(session, episode_name)
 
 
 # Convenience function

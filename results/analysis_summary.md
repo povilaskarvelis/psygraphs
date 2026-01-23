@@ -1,6 +1,6 @@
 # PsyGraphs Analysis Summary
 
-**Analysis:** `results/full_synthetic_analysis.json`  
+**Analysis:** `results/full_analysis_with_semantic.json`  
 **Conversations:** 9  
 
 ---
@@ -11,17 +11,17 @@
 
 | Disorder | LCC | LSC | L2 | L3 | Mod |
 |----------|-----|-----|-----|-----|-----|
-| Schizophrenia | 1.000 | 0.997 | 0.018 | 0.051 | 0.557 |
-| Bipolar Disorder - Manic Episode | 1.000 | 0.995 | 0.007 | 0.023 | 0.560 |
-| Major Depressive Disorder | 1.000 | 0.994 | 0.041 | 0.094 | 0.437 |
+| Major Depressive Disorder | 1.000 | 1.000 | 0.069 | 0.338 | 0.304 |
+| Bipolar Disorder - Manic Episode | 1.000 | 1.000 | 0.026 | 0.137 | 0.368 |
+| Schizophrenia | 1.000 | 0.999 | 0.011 | 0.014 | 0.685 |
 
 ### Semantic
 
 | Disorder | Clinical | Semantic | Ratio | Rels | Cent |
 |----------|----------|----------|-------|------|------|
-| Schizophrenia | 11.7 | 4.3 | 0.729 | 10.7 | 0.2712 |
-| Bipolar Disorder - Manic Episode | 11.0 | 8.7 | 0.560 | 10.7 | 0.1464 |
-| Major Depressive Disorder | 8.7 | 4.3 | 0.450 | 7.3 | 0.0976 |
+| Major Depressive Disorder | 11.7 | 3.0 | 0.798 | 8.7 | 0.0329 |
+| Bipolar Disorder - Manic Episode | 12.7 | 4.0 | 0.762 | 7.0 | 0.0107 |
+| Schizophrenia | 4.3 | 3.3 | 0.188 | 3.3 | 0.0000 |
 
 ---
 
@@ -33,9 +33,9 @@
 
 ### This run
 
-- Highest **recurrence:** Schizophrenia
-- Highest **modularity:** Bipolar Disorder - Manic Episode
-- Highest **centrality:** Schizophrenia
+- Highest **recurrence:** Major Depressive Disorder
+- Highest **modularity:** Schizophrenia
+- Highest **centrality:** Major Depressive Disorder
 
 ---
 
