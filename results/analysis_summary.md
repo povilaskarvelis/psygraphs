@@ -11,17 +11,17 @@
 
 | Disorder | LCC | LSC | L2 | L3 | Mod |
 |----------|-----|-----|-----|-----|-----|
-| Major Depressive Disorder | 1.000 | 1.000 | 0.069 | 0.338 | 0.304 |
-| Bipolar Disorder - Manic Episode | 1.000 | 1.000 | 0.026 | 0.137 | 0.368 |
-| Schizophrenia | 1.000 | 0.999 | 0.011 | 0.014 | 0.685 |
+| Major Depressive Disorder | 1.000 | 1.000 | 0.069 | 0.338 | 0.311 |
+| Bipolar Disorder - Manic Episode | 1.000 | 1.000 | 0.026 | 0.137 | 0.357 |
+| Schizophrenia | 1.000 | 0.999 | 0.011 | 0.014 | 0.684 |
 
 ### Semantic
 
 | Disorder | Clinical | Semantic | Ratio | Rels | Cent |
 |----------|----------|----------|-------|------|------|
-| Major Depressive Disorder | 11.7 | 3.0 | 0.798 | 8.7 | 0.0329 |
-| Bipolar Disorder - Manic Episode | 12.7 | 4.0 | 0.762 | 7.0 | 0.0107 |
-| Schizophrenia | 4.3 | 3.3 | 0.188 | 3.3 | 0.0000 |
+| Major Depressive Disorder | 11.3 | 2.7 | 0.812 | 11.3 | 0.0159 |
+| Bipolar Disorder - Manic Episode | 13.0 | 4.3 | 0.753 | 7.3 | 0.0076 |
+| Schizophrenia | 0.0 | 0.0 | 0.000 | 0.0 | 0.0000 |
 
 ---
 

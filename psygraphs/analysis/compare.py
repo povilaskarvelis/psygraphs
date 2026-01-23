@@ -31,7 +31,10 @@ from psygraphs.semantic.extractor import (
     extract_entities,
     ExtractionResult,
 )
-from psygraphs.semantic.centrality import compute_centrality_metrics
+from psygraphs.semantic.centrality import (
+    compute_centrality_metrics, 
+    compute_semantic_metrics as compute_kg_metrics,  # Renamed to avoid collision with local function
+)
 
 
 def _round_windowed_summary(d: dict, decimals: int = 4) -> dict:
@@ -77,6 +80,28 @@ class SemanticMetrics:
     centrality_self: Optional[float] = None
     centrality_negative: Optional[float] = None
     
+    # NEW: Standard KG metrics from centrality.py
+    # Semantic variability (entity diversity)
+    entity_type_count: int = 0
+    category_entropy: float = 0.0  # Shannon entropy - low in depression
+    
+    # PageRank centrality
+    pagerank_mean: float = 0.0
+    pagerank_max: float = 0.0
+    pagerank_top_nodes: list = field(default_factory=list)
+    
+    # Graph structure
+    kg_modularity: float = 0.0  # Louvain modularity - low in depression/anxiety
+    n_communities: int = 0
+    clustering_coefficient: float = 0.0
+    
+    # Path metrics
+    avg_shortest_path: Optional[float] = None
+    kg_diameter: Optional[int] = None
+    
+    # Small-worldness (clustering / ASP ratio)
+    small_worldness: Optional[float] = None  # > 1 = small-world; altered in depression
+    
     def to_dict(self) -> dict:
         d = {
             'clinical_count': self.clinical_count,
@@ -100,6 +125,18 @@ class SemanticMetrics:
         d['centrality_std'] = round(self.centrality_std, 4)
         d['centrality_self'] = round(self.centrality_self, 4) if self.centrality_self is not None else None
         d['centrality_negative'] = round(self.centrality_negative, 4) if self.centrality_negative is not None else None
+        # New KG metrics
+        d['entity_type_count'] = self.entity_type_count
+        d['category_entropy'] = round(self.category_entropy, 4)
+        d['pagerank_mean'] = round(self.pagerank_mean, 6)
+        d['pagerank_max'] = round(self.pagerank_max, 6)
+        d['pagerank_top_nodes'] = self.pagerank_top_nodes
+        d['kg_modularity'] = round(self.kg_modularity, 4)
+        d['n_communities'] = self.n_communities
+        d['clustering_coefficient'] = round(self.clustering_coefficient, 4)
+        d['avg_shortest_path'] = round(self.avg_shortest_path, 4) if self.avg_shortest_path else None
+        d['kg_diameter'] = self.kg_diameter
+        d['small_worldness'] = round(self.small_worldness, 4) if self.small_worldness else None
         return d
 
 
@@ -193,13 +230,28 @@ def compute_semantic_metrics(extraction: ExtractionResult) -> SemanticMetrics:
         elif 'place' in etype:
             metrics.place_count += 1
     
-    # Centrality on entity–relationship graph
-    cent = compute_centrality_metrics(extraction)
-    metrics.centrality_mean = cent["centrality_mean"]
-    metrics.centrality_max = cent["centrality_max"]
-    metrics.centrality_std = cent["centrality_std"]
-    metrics.centrality_self = cent.get("centrality_self")
-    metrics.centrality_negative = cent.get("centrality_negative")
+    # Compute comprehensive semantic graph metrics using centrality.py
+    sem_metrics = compute_kg_metrics(extraction)
+    
+    # Closeness centrality (legacy)
+    metrics.centrality_mean = sem_metrics.closeness_mean
+    metrics.centrality_max = sem_metrics.closeness_max
+    metrics.centrality_std = sem_metrics.closeness_std
+    metrics.centrality_self = sem_metrics.closeness_self
+    metrics.centrality_negative = sem_metrics.closeness_negative
+    
+    # NEW: Standard KG metrics
+    metrics.entity_type_count = sem_metrics.entity_type_count
+    metrics.category_entropy = sem_metrics.category_entropy
+    metrics.pagerank_mean = sem_metrics.pagerank_mean
+    metrics.pagerank_max = sem_metrics.pagerank_max
+    metrics.pagerank_top_nodes = sem_metrics.pagerank_top_nodes
+    metrics.kg_modularity = sem_metrics.modularity
+    metrics.n_communities = sem_metrics.n_communities
+    metrics.clustering_coefficient = sem_metrics.clustering_coefficient
+    metrics.avg_shortest_path = sem_metrics.avg_shortest_path
+    metrics.kg_diameter = sem_metrics.diameter
+    metrics.small_worldness = sem_metrics.small_worldness
     
     return metrics
 
@@ -386,12 +438,19 @@ class DisorderSummary:
     avg_density: float = 0.0
     avg_modularity: float = 0.0
     
-    # Semantic averages
+    # Semantic averages (basic)
     avg_clinical_count: float = 0.0
     avg_semantic_count: float = 0.0
     avg_clinical_ratio: float = 0.0
     avg_relationships: float = 0.0
     avg_centrality_mean: float = 0.0
+    
+    # NEW: Semantic KG metrics averages
+    avg_category_entropy: float = 0.0  # Semantic variability
+    avg_pagerank_mean: float = 0.0
+    avg_kg_modularity: float = 0.0  # KG cluster structure
+    avg_clustering_coef: float = 0.0
+    avg_small_worldness: Optional[float] = None
     
     def to_dict(self) -> dict:
         return {
@@ -411,6 +470,11 @@ class DisorderSummary:
                 'avg_clinical_ratio': round(self.avg_clinical_ratio, 4),
                 'avg_relationships': round(self.avg_relationships, 2),
                 'avg_centrality_mean': round(self.avg_centrality_mean, 4),
+                'avg_category_entropy': round(self.avg_category_entropy, 4),
+                'avg_pagerank_mean': round(self.avg_pagerank_mean, 6),
+                'avg_kg_modularity': round(self.avg_kg_modularity, 4),
+                'avg_clustering_coef': round(self.avg_clustering_coef, 4),
+                'avg_small_worldness': round(self.avg_small_worldness, 4) if self.avg_small_worldness else None,
             },
         }
 
@@ -450,12 +514,23 @@ def compare_disorders(metrics_list: list[CombinedMetrics]) -> dict[str, Disorder
             summary.avg_density = sum(m.structural.density for m in metrics) / len(metrics)
             summary.avg_modularity = sum(m.structural.modularity for m in metrics) / len(metrics)
             
-            # Semantic averages
+            # Semantic averages (basic)
             summary.avg_clinical_count = sum(m.semantic.clinical_count for m in metrics) / len(metrics)
             summary.avg_semantic_count = sum(m.semantic.semantic_count for m in metrics) / len(metrics)
             summary.avg_clinical_ratio = sum(m.semantic.clinical_ratio for m in metrics) / len(metrics)
             summary.avg_relationships = sum(m.semantic.relationship_count for m in metrics) / len(metrics)
             summary.avg_centrality_mean = sum(m.semantic.centrality_mean for m in metrics) / len(metrics)
+            
+            # NEW: KG metrics averages
+            summary.avg_category_entropy = sum(m.semantic.category_entropy for m in metrics) / len(metrics)
+            summary.avg_pagerank_mean = sum(m.semantic.pagerank_mean for m in metrics) / len(metrics)
+            summary.avg_kg_modularity = sum(m.semantic.kg_modularity for m in metrics) / len(metrics)
+            summary.avg_clustering_coef = sum(m.semantic.clustering_coefficient for m in metrics) / len(metrics)
+            
+            # Small-worldness (only average non-None values)
+            sw_vals = [m.semantic.small_worldness for m in metrics if m.semantic.small_worldness is not None]
+            if sw_vals:
+                summary.avg_small_worldness = sum(sw_vals) / len(sw_vals)
         
         summaries[disorder] = summary
     

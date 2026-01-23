@@ -225,9 +225,11 @@ def visualize_comparison(
 def _get_metric(s: Any, key: str, default: float = 0.0) -> float:
     """Get metric from DisorderSummary or dict."""
     if hasattr(s, key):
-        return float(getattr(s, key, default))
+        val = getattr(s, key, default)
+        return float(val) if val is not None else default
     if isinstance(s, dict) and key in s:
-        return float(s[key])
+        val = s[key]
+        return float(val) if val is not None else default
     return default
 
 
@@ -274,23 +276,30 @@ def visualize_metrics_summary(
     ax_struct.grid(axis="y", alpha=0.3)
     ax_struct.set_ylim(0, 1.15)
     
-    # Panel 2: Semantic KG metrics
+    # Panel 2: Semantic KG metrics (including new standard metrics)
     ax_sem = axes[1]
-    width_sem = 0.15
-    sem_metrics = ["avg_clinical_ratio", "avg_clinical_count", "avg_semantic_count", "avg_relationships", "avg_centrality_mean"]
-    sem_labels = ["Clinical Ratio", "Clinical Entities", "Semantic Entities", "Relationships", "Centrality"]
-    sem_colors = ['#D2691E', '#4682B4', '#32CD32', '#9370DB', '#708090']
-    
-    # Need to normalize for display (different scales)
-    # Get max values for scaling
-    max_vals = {}
-    for key in sem_metrics:
-        vals = [_get_metric(summaries[d], key) for d in disorders]
-        max_vals[key] = max(vals) if max(vals) > 0 else 1
+    width_sem = 0.12
+    sem_metrics = [
+        "avg_clinical_ratio", 
+        "avg_category_entropy",
+        "avg_kg_modularity", 
+        "avg_clustering_coef",
+        "avg_small_worldness",
+        "avg_pagerank_mean"
+    ]
+    sem_labels = [
+        "Clinical Ratio", 
+        "Category Entropy",
+        "KG Modularity", 
+        "Clustering",
+        "Small-World",
+        "PageRank"
+    ]
+    sem_colors = ['#D2691E', '#4682B4', '#32CD32', '#9370DB', '#FF6347', '#708090']
     
     for i, (key, label) in enumerate(zip(sem_metrics, sem_labels)):
         vals = [_get_metric(summaries[d], key) for d in disorders]
-        off = (i - 2) * width_sem
+        off = (i - 2.5) * width_sem
         bars = ax_sem.bar([xi + off for xi in x], vals, width_sem, label=label, color=sem_colors[i])
         # Add value labels
         for bar, val in zip(bars, vals):
@@ -298,17 +307,19 @@ def visualize_metrics_summary(
                 # Format based on magnitude
                 if val >= 1:
                     label_txt = f'{val:.1f}'
-                else:
+                elif val >= 0.01:
                     label_txt = f'{val:.2f}'
+                else:
+                    label_txt = f'{val:.3f}'
                 ax_sem.annotate(label_txt, xy=(bar.get_x() + bar.get_width()/2, bar.get_height()),
-                               xytext=(0, 2), textcoords="offset points", ha='center', va='bottom', fontsize=7)
+                               xytext=(0, 2), textcoords="offset points", ha='center', va='bottom', fontsize=6)
     
     ax_sem.set_ylabel("Value")
     ax_sem.set_xlabel("Disorder")
     ax_sem.set_title("Semantic Knowledge Graph Metrics", fontweight='bold')
     ax_sem.set_xticks(list(x))
     ax_sem.set_xticklabels(disorders, rotation=15, ha="right")
-    ax_sem.legend(loc="upper right", fontsize=8)
+    ax_sem.legend(loc="upper right", fontsize=7, ncol=2)
     ax_sem.grid(axis="y", alpha=0.3)
     
     plt.tight_layout()
