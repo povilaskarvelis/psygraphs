@@ -266,13 +266,13 @@ def visualize_metrics_summary(
         for bar, val in zip(bars, vals):
             if val > 0.01:
                 ax_struct.annotate(f'{val:.2f}', xy=(bar.get_x() + bar.get_width()/2, bar.get_height()),
-                                  xytext=(0, 2), textcoords="offset points", ha='center', va='bottom', fontsize=7)
+                                  xytext=(0, 2), textcoords="offset points", ha='center', va='bottom', fontsize=10)
     
     ax_struct.set_ylabel("Ratio (0-1)")
     ax_struct.set_title("Structural Speech Graph Metrics", fontweight='bold')
     ax_struct.set_xticks(list(x))
     ax_struct.set_xticklabels(disorders, rotation=15, ha="right")
-    ax_struct.legend(loc="upper right", fontsize=8)
+    ax_struct.legend(loc="upper right", fontsize=11)
     ax_struct.grid(axis="y", alpha=0.3)
     ax_struct.set_ylim(0, 1.15)
     
@@ -313,14 +313,14 @@ def visualize_metrics_summary(
                 else:
                     label_txt = f'{val:.3f}'
                 ax_sem.annotate(label_txt, xy=(bar.get_x() + bar.get_width()/2, bar.get_height()),
-                               xytext=(0, 2), textcoords="offset points", ha='center', va='bottom', fontsize=6)
+                               xytext=(0, 2), textcoords="offset points", ha='center', va='bottom', fontsize=10)
     
     ax_sem.set_ylabel("Value")
     ax_sem.set_xlabel("Disorder")
-    ax_sem.set_title("Semantic Entity Metrics (Interview-Extracted)", fontweight='bold')
+    ax_sem.set_title("Semantic Entity Metrics", fontweight='bold')
     ax_sem.set_xticks(list(x))
     ax_sem.set_xticklabels(disorders, rotation=15, ha="right")
-    ax_sem.legend(loc="upper right", fontsize=8)
+    ax_sem.legend(loc="upper right", fontsize=11)
     ax_sem.grid(axis="y", alpha=0.3)
     
     plt.tight_layout()
