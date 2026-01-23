@@ -276,30 +276,31 @@ def visualize_metrics_summary(
     ax_struct.grid(axis="y", alpha=0.3)
     ax_struct.set_ylim(0, 1.15)
     
-    # Panel 2: Semantic KG metrics (including new standard metrics)
+    # Panel 2: Semantic metrics (entity-level, meaningful for interview data)
+    # Note: Graph-theoretic metrics (clustering, small-worldness, modularity) are NOT
+    # meaningful for interview-extracted KGs because the data is inherently hub-and-spoke
+    # (patient reports symptoms, not symptom-to-symptom relationships)
     ax_sem = axes[1]
-    width_sem = 0.12
+    width_sem = 0.15
     sem_metrics = [
+        "avg_clinical_count",
+        "avg_semantic_count", 
         "avg_clinical_ratio", 
         "avg_category_entropy",
-        "avg_kg_modularity", 
-        "avg_clustering_coef",
-        "avg_small_worldness",
-        "avg_pagerank_mean"
+        "avg_relationships",
     ]
     sem_labels = [
+        "Clinical Entities",
+        "Semantic Entities",
         "Clinical Ratio", 
         "Category Entropy",
-        "KG Modularity", 
-        "Clustering",
-        "Small-World",
-        "PageRank"
+        "Relationships",
     ]
-    sem_colors = ['#D2691E', '#4682B4', '#32CD32', '#9370DB', '#FF6347', '#708090']
+    sem_colors = ['#D2691E', '#4682B4', '#32CD32', '#9370DB', '#FF6347']
     
     for i, (key, label) in enumerate(zip(sem_metrics, sem_labels)):
         vals = [_get_metric(summaries[d], key) for d in disorders]
-        off = (i - 2.5) * width_sem
+        off = (i - 2) * width_sem
         bars = ax_sem.bar([xi + off for xi in x], vals, width_sem, label=label, color=sem_colors[i])
         # Add value labels
         for bar, val in zip(bars, vals):
@@ -316,10 +317,10 @@ def visualize_metrics_summary(
     
     ax_sem.set_ylabel("Value")
     ax_sem.set_xlabel("Disorder")
-    ax_sem.set_title("Semantic Knowledge Graph Metrics", fontweight='bold')
+    ax_sem.set_title("Semantic Entity Metrics (Interview-Extracted)", fontweight='bold')
     ax_sem.set_xticks(list(x))
     ax_sem.set_xticklabels(disorders, rotation=15, ha="right")
-    ax_sem.legend(loc="upper right", fontsize=7, ncol=2)
+    ax_sem.legend(loc="upper right", fontsize=8)
     ax_sem.grid(axis="y", alpha=0.3)
     
     plt.tight_layout()
@@ -381,7 +382,9 @@ def write_summary_report(
         "L2/L3 = loop counts (high in mania = recursive speech); Mod = clustering. "
         "Schizophrenia: low LCC/Mod; Mania: high LSC/L2/L3; Depression: medium, restricted.",
         "",
-        "**Semantic:** Clinical ratio = symptom focus; Cent = entity centrality (high self/negative in depression).",
+        "**Semantic:** Entity counts and ratios from LLM extraction. Clinical ratio = symptom focus (high in depression); "
+        "Category entropy = diversity of entity types (low = narrow focus). Note: Graph-theoretic metrics (clustering, "
+        "modularity) are not meaningful for interview data as it naturally forms hub-and-spoke structures.",
         "",
         "### This run",
         "",

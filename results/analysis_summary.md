@@ -29,7 +29,7 @@
 
 **Structural:** LCC = coherence (low in schizophrenia = fragmentation); LSC = strong connectivity/recurrence; L2/L3 = loop counts (high in mania = recursive speech); Mod = clustering. Schizophrenia: low LCC/Mod; Mania: high LSC/L2/L3; Depression: medium, restricted.
 
-**Semantic:** Clinical ratio = symptom focus; Cent = entity centrality (high self/negative in depression).
+**Semantic:** Entity counts and ratios from LLM extraction. Clinical ratio = symptom focus (high in depression); Category entropy = diversity of entity types (low = narrow focus). Note: Graph-theoretic metrics (clustering, modularity) are not meaningful for interview data as it naturally forms hub-and-spoke structures.
 
 ### This run
 
