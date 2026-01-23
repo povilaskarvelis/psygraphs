@@ -139,10 +139,13 @@ def _build_entity_graph(extraction: ExtractionResult) -> nx.DiGraph:
     Build directed NetworkX graph from entities and relationships.
     
     Returns DiGraph to preserve relationship directionality (e.g., CAUSES, TRIGGERS).
+    Automatically adds nodes for any entities referenced in relationships that
+    aren't in the entity lists (e.g., patient names, inferred concepts).
     """
     G = nx.DiGraph()
     seen = set()
     
+    # Add all extracted entities as nodes
     for e in extraction.clinical_entities + extraction.semantic_entities:
         if e.name not in seen:
             G.add_node(e.name, 
@@ -151,9 +154,21 @@ def _build_entity_graph(extraction: ExtractionResult) -> nx.DiGraph:
                       is_clinical=e.category == 'clinical')
             seen.add(e.name)
     
+    # Add edges and auto-create missing nodes from relationships
     for r in extraction.relationships:
         if r.from_entity != r.to_entity:
-            if G.has_node(r.from_entity) and G.has_node(r.to_entity):
+            # Auto-add from_entity if not present
+            if r.from_entity and r.from_entity not in seen:
+                G.add_node(r.from_entity, type='inferred', category='semantic', is_clinical=False)
+                seen.add(r.from_entity)
+            
+            # Auto-add to_entity if not present
+            if r.to_entity and r.to_entity not in seen:
+                G.add_node(r.to_entity, type='inferred', category='semantic', is_clinical=False)
+                seen.add(r.to_entity)
+            
+            # Now add the edge (both nodes guaranteed to exist)
+            if r.from_entity and r.to_entity:
                 G.add_edge(r.from_entity, r.to_entity, relation=r.rel_type)
     
     return G
