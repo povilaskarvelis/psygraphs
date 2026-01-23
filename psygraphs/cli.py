@@ -158,9 +158,10 @@ def cmd_analyze(args):
                     provider_display += f" ({metrics.llm_model})"
                 print(f"    ✓ Using {provider_display}")
                 
-                # Rate limit delay for Groq API (12k tokens/min limit)
+                # Rate limit delay for Groq API (12k tokens/min limit on free tier)
+                # Need ~15s between requests to stay under limit
                 if metrics.llm_provider == "groq" and i < len(conversations) - 1:
-                    time.sleep(8)  # Wait 8 seconds between requests to avoid rate limits
+                    time.sleep(15)  # Wait 15 seconds between requests
                     
         except Exception as e:
             print(f"    Error: {e}")

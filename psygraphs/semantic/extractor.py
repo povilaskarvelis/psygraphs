@@ -258,12 +258,14 @@ def extract_entities(
     timeout: int = 120,
     use_umls_hints: bool = True,
     use_dsm_criteria: bool = True,
+    fallback_to_ollama: bool = True,
 ) -> ExtractionResult:
     """
     Extract clinical and semantic entities from a transcript using LLM.
     
     Supports both Ollama (local) and Groq (remote, more powerful, free tier).
-    Groq is used if API key is provided, otherwise falls back to Ollama.
+    Groq is tried first if API key is provided. If Groq fails (rate limit, etc.),
+    automatically falls back to Ollama if available.
     
     Uses DSM-5 criteria in prompt for guided extraction and optionally
     pre-extracts UMLS entities as hints to improve accuracy.
@@ -277,6 +279,7 @@ def extract_entities(
         timeout: Request timeout in seconds
         use_umls_hints: Pre-extract UMLS entities as hints (requires scispacy)
         use_dsm_criteria: Include DSM-5 criteria in prompt
+        fallback_to_ollama: If True, fallback to Ollama when Groq fails
         
     Returns:
         ExtractionResult with entities, relationships, and any errors
@@ -298,8 +301,19 @@ def extract_entities(
     api_key = groq_api_key or GROQ_API_KEY
     
     if api_key:
-        # Use Groq (OpenAI-compatible API)
-        return _extract_with_groq(transcript, api_key, groq_model or GROQ_MODEL, timeout, dsm_section, umls_hints)
+        # Try Groq first
+        result = _extract_with_groq(transcript, api_key, groq_model or GROQ_MODEL, timeout, dsm_section, umls_hints)
+        
+        # If Groq failed and fallback is enabled, try Ollama
+        if result.error and fallback_to_ollama:
+            # Check if Ollama is available before falling back
+            if check_ollama_connection(ollama_url):
+                ollama_result = _extract_with_ollama(transcript, ollama_url, ollama_model, timeout, dsm_section, umls_hints)
+                # Only use Ollama result if it succeeded
+                if not ollama_result.error:
+                    return ollama_result
+        
+        return result
     else:
         # Use Ollama (local)
         return _extract_with_ollama(transcript, ollama_url, ollama_model, timeout, dsm_section, umls_hints)
