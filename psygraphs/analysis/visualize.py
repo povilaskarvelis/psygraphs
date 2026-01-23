@@ -267,8 +267,8 @@ def visualize_metrics_summary(
     width = 0.15
     struct_metrics = ["avg_lcc_ratio", "avg_lsc_ratio", "avg_l2_ratio", "avg_l3_ratio", "avg_modularity"]
     struct_labels = ["LCC", "LSC", "L2", "L3", "Modularity"]
-    # Professional colorblind-friendly palette
-    struct_colors = ['#4472C4', '#C55A11', '#70AD47', '#00B0F0', '#7030A0']
+    # First half of palette: blues and teals for structural metrics
+    struct_colors = ['#4472C4', '#5B9BD5', '#00B0F0', '#70AD47', '#9E480E']
     
     ax_struct = axes[0]
     for i, (key, label) in enumerate(zip(struct_metrics, struct_labels)):
@@ -309,8 +309,8 @@ def visualize_metrics_summary(
         "Category Entropy",
         "Relationships",
     ]
-    # Professional colorblind-friendly palette (removed orange tones)
-    sem_colors = ['#0070C0', '#5B9BD5', '#70AD47', '#9E480E', '#7030A0']
+    # Second half of palette: purples, oranges, and distinct colors for semantic metrics
+    sem_colors = ['#7030A0', '#C55A11', '#D2691E', '#8B7355', '#A23B72']
     
     for i, (key, label) in enumerate(zip(sem_metrics, sem_labels)):
         vals = [_get_metric(summaries[d], key) for d in disorders]
