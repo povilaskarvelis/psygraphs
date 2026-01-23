@@ -10,6 +10,56 @@ Dual-graph analysis pipeline for mental health conversations, combining **struct
 
 ---
 
+## How Graph Data is Extracted
+
+### Structural Speech Graphs
+
+Structural graphs are built using the **SpeechGraphs methodology** (Mota et al., 2012). The approach is simple and requires no machine learning:
+
+1. **Tokenize** the transcript into a sequence of words
+2. **Create nodes** for each unique word
+3. **Create directed edges** between consecutive words in the speech sequence
+
+For example, the sentence "I feel anxious and I feel worried" becomes:
+
+```
+Nodes: [i, feel, anxious, and, worried]
+Edges: i→feel, feel→anxious, anxious→and, and→i, feel→worried
+```
+
+The resulting graph captures how words flow together during speech. Repeated edge transitions (like "I→feel" appearing twice) get higher weights. This simple word-transition structure reveals cognitive patterns:
+- **Fragmented graphs** = disconnected thoughts (schizophrenia signature)
+- **Dense loops** = recursive speech patterns (mania signature)
+- **Rigid structure** = repetitive rumination (depression signature)
+
+Optional preprocessing includes lemmatization (via spaCy), lowercase conversion, and stopword/interjection filtering.
+
+### Semantic Knowledge Graphs
+
+Semantic graphs are extracted using **open-source LLMs** with a structured clinical prompt:
+
+**LLM Providers:**
+- **Groq** (recommended): Cloud-hosted Llama-3.3-70B via free API tier
+- **Ollama** (fallback): Locally-hosted Llama 3.1 8B
+
+**Extraction Process:**
+1. The transcript is sent to the LLM with a detailed system prompt containing:
+   - DSM-5 diagnostic criteria (depression, anxiety, schizophrenia, mania symptoms)
+   - Entity type definitions (symptoms, treatments, triggers, people, places)
+   - Relationship type definitions (REPORTS_SYMPTOM, TRIGGERS, TREATS, etc.)
+   - Speaker attribution rules (who said what, in what context)
+
+2. The LLM returns structured JSON with:
+   - **Clinical entities**: Symptoms mapped to DSM canonical names, treatments, triggers
+   - **Semantic entities**: People, places, topics mentioned
+   - **Relationships**: How entities connect (e.g., "anxiety TRIGGERS insomnia")
+
+3. Optionally, **UMLS (Unified Medical Language System)** pre-extraction via scispacy provides medical concept hints to improve accuracy
+
+**Storage:** Extracted entities and relationships are stored in **Neo4j** graph database for querying and visualization.
+
+---
+
 ## Setup
 
 ### Prerequisites
@@ -65,19 +115,30 @@ NEO4J_PASSWORD=password123
 ## Usage
 
 ```bash
-# Generate synthetic conversations
-python -m psygraphs generate --disorder depression --count 3
-python -m psygraphs generate --disorder mania --count 3
-python -m psygraphs generate --disorder schizophrenia --count 3
+# Generate dialogue (conversation) data
+python -m psygraphs generate --disorder depression --count 3 --output data/dialogue
+python -m psygraphs generate --disorder mania --count 3 --output data/dialogue
+python -m psygraphs generate --disorder schizophrenia --count 3 --output data/dialogue
 
-# Analyze (structural + semantic)
-python -m psygraphs analyze --input data/synthetic/*.json --output results/analysis.json
+# Generate monologue data (dream reports, picture descriptions)
+python -m psygraphs generate --disorder depression --type dream_report --count 3 --output data/monologue
+python -m psygraphs generate --disorder schizophrenia --type picture_description --count 3 --output data/monologue
+
+# Analyze dialogue (structural + semantic)
+python -m psygraphs analyze --input data/dialogue/ --output results/dialogue/analysis.json
+
+# Analyze monologue (auto-detects mode)
+python -m psygraphs analyze --input data/monologue/ --output results/monologue/analysis.json
 
 # Structural only (faster, no LLM)
-python -m psygraphs analyze --input data/synthetic/*.json --structural-only
+python -m psygraphs analyze --input data/dialogue/ --structural-only
 
-# Visualize comparison
-python -m psygraphs visualize --analysis results/analysis.json --output-dir results/
+# Visualize results
+python -m psygraphs visualize --analysis results/dialogue/analysis.json --conversations data/dialogue/ --output-dir results/dialogue/
+python -m psygraphs visualize --analysis results/monologue/analysis.json --conversations data/monologue/ --output-dir results/monologue/
+
+# Push semantic graph to Neo4j for visualization
+python -m psygraphs visualize --analysis results/dialogue/analysis.json --neo4j
 ```
 
 ---
@@ -134,9 +195,11 @@ psygraphs/
 │   ├── extractor.py     # LLM-based extraction
 │   └── neo4j_store.py   # Neo4j storage
 ├── synthetic/           # Data generation
-│   ├── depression.py    # Rigid speech patterns
-│   ├── mania.py         # Recursive patterns
-│   └── schizophrenia.py # Fragmented patterns
+│   ├── depression.py    # Rigid speech patterns (dialogue)
+│   ├── mania.py         # Recursive patterns (dialogue)
+│   ├── schizophrenia.py # Fragmented patterns (dialogue)
+│   ├── dream_reports.py # Dream report monologues
+│   └── picture_descriptions.py  # Picture description monologues
 ├── analysis/            # Combined analysis
 │   ├── compare.py       # Disorder comparison
 │   └── visualize.py     # Matplotlib charts

@@ -189,7 +189,7 @@ class SchizophreniaGenerator(ConversationGenerator):
 
 def generate_schizophrenia_conversations(
     count: int = 5,
-    name_prefix: str = "schizophrenia_synthetic",
+    name_prefix: str = "schizophrenia",
 ) -> list[Conversation]:
     """Generate multiple schizophrenia conversations."""
     generator = SchizophreniaGenerator()

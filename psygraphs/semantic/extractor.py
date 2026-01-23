@@ -249,6 +249,64 @@ INTERVIEW TRANSCRIPT:
 JSON OUTPUT:"""
 
 
+# Monologue extraction prompt for single-speaker data (dream reports, picture descriptions, etc.)
+MONOLOGUE_EXTRACTION_PROMPT = """You are a clinical entity extractor analyzing speech samples.
+Analyze this {content_type} and extract entities.
+
+{dsm_criteria}
+
+{umls_hints}
+
+=== EXTRACTION RULES ===
+
+This is a MONOLOGUE (single speaker). For each entity, identify the CONTEXT:
+- REPORTS: Speaker claims to experience this (e.g., "I felt scared")
+- DENIES: Speaker explicitly denies this (e.g., "I wasn't afraid")
+- DESCRIBES: Speaker describes or narrates this (e.g., "There was a dog")
+- MENTIONS: General reference without specific claim
+
+EXTRACT TWO TYPES OF ENTITIES:
+
+1. CLINICAL ENTITIES (use DSM canonical names when possible):
+   - Symptoms: affect states, cognitive patterns (e.g., "Anxiety", "Confusion")
+   - Triggers: events or stimuli that cause emotional responses
+   - Behaviors: actions that may indicate clinical significance
+
+2. SEMANTIC ENTITIES:
+   - People: characters mentioned in the narrative
+   - Places/Settings: locations in the narrative
+   - Objects: significant items mentioned
+   - Topics/Themes: abstract concepts, recurring themes
+   - Actions/Events: what happens in the narrative
+
+EXTRACT RELATIONSHIPS:
+   - EXPERIENCES: speaker experiences something
+   - TRIGGERS: something causes/triggers another
+   - RELATES_TO: thematic connection between entities
+   - TEMPORAL: sequential relationship ("then", "after", "before")
+   - LOCATED_IN: entity is located in a place
+   - INVOLVES: event involves an entity
+
+Return ONLY valid JSON in this exact format (no other text):
+{{
+  "speaker": {{"role": "speaker", "name": "speaker"}},
+  "clinical_entities": [
+    {{"name": "entity name", "type": "symptom|trigger|behavior", "context": "REPORTS|DENIES|DESCRIBES|MENTIONS"}}
+  ],
+  "semantic_entities": [
+    {{"name": "entity name", "type": "person|place|object|topic|action|event"}}
+  ],
+  "relationships": [
+    {{"from": "entity name", "to": "entity name", "type": "relationship type", "description": "brief description"}}
+  ]
+}}
+
+{content_type_upper}:
+{transcript}
+
+JSON OUTPUT:"""
+
+
 def extract_entities(
     transcript: str,
     ollama_url: Optional[str] = None,
@@ -259,6 +317,8 @@ def extract_entities(
     use_umls_hints: bool = True,
     use_dsm_criteria: bool = True,
     fallback_to_ollama: bool = True,
+    mode: str = "conversation",
+    content_type: str = "speech sample",
 ) -> ExtractionResult:
     """
     Extract clinical and semantic entities from a transcript using LLM.
@@ -280,6 +340,9 @@ def extract_entities(
         use_umls_hints: Pre-extract UMLS entities as hints (requires scispacy)
         use_dsm_criteria: Include DSM-5 criteria in prompt
         fallback_to_ollama: If True, fallback to Ollama when Groq fails
+        mode: "conversation" for multi-speaker data, "monologue" for single-speaker
+        content_type: Type of content for monologue mode (e.g., "dream report", 
+                      "picture description", "speech sample")
         
     Returns:
         ExtractionResult with entities, relationships, and any errors
@@ -302,13 +365,19 @@ def extract_entities(
     
     if api_key:
         # Try Groq first
-        result = _extract_with_groq(transcript, api_key, groq_model or GROQ_MODEL, timeout, dsm_section, umls_hints)
+        result = _extract_with_groq(
+            transcript, api_key, groq_model or GROQ_MODEL, timeout, 
+            dsm_section, umls_hints, mode, content_type
+        )
         
         # If Groq failed and fallback is enabled, try Ollama
         if result.error and fallback_to_ollama:
             # Check if Ollama is available before falling back
             if check_ollama_connection(ollama_url):
-                ollama_result = _extract_with_ollama(transcript, ollama_url, ollama_model, timeout, dsm_section, umls_hints)
+                ollama_result = _extract_with_ollama(
+                    transcript, ollama_url, ollama_model, timeout, 
+                    dsm_section, umls_hints, mode, content_type
+                )
                 # Only use Ollama result if it succeeded
                 if not ollama_result.error:
                     return ollama_result
@@ -316,7 +385,10 @@ def extract_entities(
         return result
     else:
         # Use Ollama (local)
-        return _extract_with_ollama(transcript, ollama_url, ollama_model, timeout, dsm_section, umls_hints)
+        return _extract_with_ollama(
+            transcript, ollama_url, ollama_model, timeout, 
+            dsm_section, umls_hints, mode, content_type
+        )
 
 
 def _extract_with_groq(
@@ -326,13 +398,24 @@ def _extract_with_groq(
     timeout: int,
     dsm_criteria: str = "",
     umls_hints: str = "",
+    mode: str = "conversation",
+    content_type: str = "speech sample",
 ) -> ExtractionResult:
     """Extract entities using Groq (OpenAI-compatible API)."""
-    prompt = EXTRACTION_PROMPT.format(
-        transcript=transcript,
-        dsm_criteria=dsm_criteria,
-        umls_hints=umls_hints,
-    )
+    if mode == "monologue":
+        prompt = MONOLOGUE_EXTRACTION_PROMPT.format(
+            transcript=transcript,
+            dsm_criteria=dsm_criteria,
+            umls_hints=umls_hints,
+            content_type=content_type,
+            content_type_upper=content_type.upper(),
+        )
+    else:
+        prompt = EXTRACTION_PROMPT.format(
+            transcript=transcript,
+            dsm_criteria=dsm_criteria,
+            umls_hints=umls_hints,
+        )
     
     try:
         response = requests.post(
@@ -393,16 +476,27 @@ def _extract_with_ollama(
     timeout: int,
     dsm_criteria: str = "",
     umls_hints: str = "",
+    mode: str = "conversation",
+    content_type: str = "speech sample",
 ) -> ExtractionResult:
     """Extract entities using Ollama (local)."""
     url = ollama_url or OLLAMA_URL
     model = ollama_model or OLLAMA_MODEL
     
-    prompt = EXTRACTION_PROMPT.format(
-        transcript=transcript,
-        dsm_criteria=dsm_criteria,
-        umls_hints=umls_hints,
-    )
+    if mode == "monologue":
+        prompt = MONOLOGUE_EXTRACTION_PROMPT.format(
+            transcript=transcript,
+            dsm_criteria=dsm_criteria,
+            umls_hints=umls_hints,
+            content_type=content_type,
+            content_type_upper=content_type.upper(),
+        )
+    else:
+        prompt = EXTRACTION_PROMPT.format(
+            transcript=transcript,
+            dsm_criteria=dsm_criteria,
+            umls_hints=umls_hints,
+        )
     
     try:
         response = requests.post(
@@ -480,7 +574,10 @@ def _convert_to_result(parsed: dict, raw_response: str) -> ExtractionResult:
     result = ExtractionResult(raw_response=raw_response)
     
     # Process participants first (to filter them from semantic entities later)
+    # Handle both conversation format ("participants" list) and monologue format ("speaker" dict)
     participant_names = set()
+    
+    # Check for conversation format (participants list)
     for item in parsed.get("participants", []):
         if item.get("role") and item.get("name"):
             result.participants.append(Participant(
@@ -489,6 +586,16 @@ def _convert_to_result(parsed: dict, raw_response: str) -> ExtractionResult:
             ))
             participant_names.add(item["name"].lower())
     
+    # Check for monologue format (single speaker dict)
+    speaker_info = parsed.get("speaker")
+    if speaker_info and isinstance(speaker_info, dict):
+        if speaker_info.get("role") and speaker_info.get("name"):
+            result.participants.append(Participant(
+                role=speaker_info["role"].lower(),
+                name=speaker_info["name"],
+            ))
+            participant_names.add(speaker_info["name"].lower())
+    
     # Process clinical entities with speaker attribution
     for item in parsed.get("clinical_entities", []):
         if item.get("name"):
@@ -496,7 +603,7 @@ def _convert_to_result(parsed: dict, raw_response: str) -> ExtractionResult:
                 name=item["name"],
                 type=item.get("type", "unknown"),
                 category="clinical",
-                speaker=item.get("speaker", "").lower(),
+                speaker=item.get("speaker", "speaker").lower(),
                 context=item.get("context", "MENTIONS").upper(),
             ))
     
@@ -509,7 +616,7 @@ def _convert_to_result(parsed: dict, raw_response: str) -> ExtractionResult:
                 name=name,
                 type=item.get("type", "unknown"),
                 category="semantic",
-                speaker=item.get("speaker", "").lower(),
+                speaker=item.get("speaker", "speaker").lower(),
                 context=item.get("context", "MENTIONS").upper(),
             ))
     
@@ -523,7 +630,7 @@ def _convert_to_result(parsed: dict, raw_response: str) -> ExtractionResult:
                 to_entity=to_name,
                 rel_type=item.get("type", "RELATES_TO").upper().replace(" ", "_"),
                 description=item.get("description", ""),
-                speaker=item.get("speaker", "").lower(),
+                speaker=item.get("speaker", "speaker").lower(),
             ))
     
     return result

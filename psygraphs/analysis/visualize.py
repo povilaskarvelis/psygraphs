@@ -200,11 +200,20 @@ def visualize_comparison(
             row, col = i // cols, i % cols
             return axes[row, col]
     
+    # Import detect_mode for monologue detection
+    from psygraphs.utils.detect_mode import detect_data_mode
+    
     for i, conv in enumerate(conversations):
         ax = get_axis(i)
         
-        # Build graph
-        G = build_patient_speech_graph(conv.get('content', ''))
+        # Build graph - detect if monologue
+        content = conv.get('content', '')
+        is_monologue = detect_data_mode(content) == "monologue"
+        
+        if is_monologue:
+            G = build_speech_graph(content)
+        else:
+            G = build_patient_speech_graph(content)
         metrics = compute_structural_metrics(G)
         
         # Layout
@@ -490,7 +499,7 @@ NEO4J_QUERIES = """
    RETURN e, s, r, n
 
 2. View a specific conversation with all relationships:
-   MATCH (e:Episode {name: 'depression_synthetic_001'})-[:HAS_PARTICIPANT]->(s:Speaker)
+   MATCH (e:Episode {name: 'depression_001'})-[:HAS_PARTICIPANT]->(s:Speaker)
    OPTIONAL MATCH (s)-[r]->(n:Entity)
    OPTIONAL MATCH (n)-[r2]->(m:Entity)
    RETURN e, s, r, n, r2, m
@@ -572,7 +581,7 @@ NEO4J_QUERIES = """
 --- VISUAL GRAPH EXPLORATION ---
 
 15. Star view: One episode with all connections:
-    MATCH path = (e:Episode {name: 'depression_synthetic_001'})-[*1..2]-(n)
+    MATCH path = (e:Episode {name: 'depression_001'})-[*1..2]-(n)
     RETURN path
 
 16. Compare two disorders side by side:
@@ -581,7 +590,7 @@ NEO4J_QUERIES = """
     RETURN e, s, r, n
 
 17. Patient-centric view (what one patient reported/denied):
-    MATCH (p:Patient {episode: 'depression_synthetic_001'})-[r]->(n:Entity)
+    MATCH (p:Patient {episode: 'depression_001'})-[r]->(n:Entity)
     RETURN p, r, n
 """
 

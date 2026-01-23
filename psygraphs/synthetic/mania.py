@@ -127,7 +127,7 @@ class ManiaGenerator(ConversationGenerator):
 
 def generate_mania_conversations(
     count: int = 5,
-    name_prefix: str = "mania_synthetic",
+    name_prefix: str = "mania",
 ) -> list[Conversation]:
     """Generate multiple mania conversations."""
     generator = ManiaGenerator()

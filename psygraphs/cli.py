@@ -9,7 +9,7 @@ Provides commands for:
 
 Usage:
     python -m psygraphs generate --disorder schizophrenia --count 5
-    python -m psygraphs analyze --input data/synthetic/ --output results/
+    python -m psygraphs analyze --input data/dialogue/ --output results/dialogue/
     python -m psygraphs compare --input results/analysis.json
     python -m psygraphs structural --text "sample text"
 """
@@ -23,53 +23,83 @@ from pathlib import Path
 
 
 def cmd_generate(args):
-    """Generate synthetic conversation data."""
+    """Generate synthetic conversation or monologue data."""
     from psygraphs.synthetic import (
         SchizophreniaGenerator,
         ManiaGenerator,
         DepressionGenerator,
+        generate_dream_reports,
+        generate_picture_descriptions,
     )
     
-    generators = {
+    conversation_generators = {
         'schizophrenia': SchizophreniaGenerator,
         'mania': ManiaGenerator,
         'depression': DepressionGenerator,
     }
     
     disorder = args.disorder.lower()
-    if disorder not in generators:
+    if disorder not in conversation_generators:
         print(f"Unknown disorder: {disorder}")
-        print(f"Available: {', '.join(generators.keys())}")
+        print(f"Available: {', '.join(conversation_generators.keys())}")
         return 1
     
-    print(f"Generating {args.count} {disorder} conversations...")
-    
-    generator = generators[disorder]()
-    conversations = generator.generate_batch(
-        count=args.count,
-        name_prefix=f"{disorder}_synthetic",
-    )
+    data_type = getattr(args, 'type', 'conversation')
     
     # Create output directory
     output_dir = Path(args.output)
     output_dir.mkdir(parents=True, exist_ok=True)
     
-    # Save as JSON
-    output_file = output_dir / f"{disorder}_synthetic.json"
-    with open(output_file, 'w') as f:
-        json.dump([c.to_dict() for c in conversations], f, indent=2)
+    if data_type == 'conversation':
+        print(f"Generating {args.count} {disorder} conversations...")
+        generator = conversation_generators[disorder]()
+        samples = generator.generate_batch(
+            count=args.count,
+            name_prefix=f"{disorder}",
+        )
+        output_file = output_dir / f"{disorder}.json"
+        type_label = "conversations"
+        
+    elif data_type == 'dream_report':
+        print(f"Generating {args.count} {disorder} dream reports...")
+        samples = generate_dream_reports(
+            disorder=disorder,
+            count=args.count,
+            name_prefix=f"{disorder}_dream",
+        )
+        output_file = output_dir / f"{disorder}_dream_reports.json"
+        type_label = "dream reports"
+        
+    elif data_type == 'picture_description':
+        print(f"Generating {args.count} {disorder} picture descriptions...")
+        samples = generate_picture_descriptions(
+            disorder=disorder,
+            count=args.count,
+            name_prefix=f"{disorder}_picture",
+        )
+        output_file = output_dir / f"{disorder}_picture_descriptions.json"
+        type_label = "picture descriptions"
+    else:
+        print(f"Unknown data type: {data_type}")
+        return 1
     
-    print(f"Generated {len(conversations)} conversations")
+    # Save as JSON
+    with open(output_file, 'w') as f:
+        json.dump([s.to_dict() for s in samples], f, indent=2)
+    
+    print(f"Generated {len(samples)} {type_label}")
     print(f"Saved to: {output_file}")
     
     # Print sample
-    if args.verbose and conversations:
-        print("\nSample conversation:")
+    if args.verbose and samples:
+        print(f"\nSample {type_label[:-1]}:")
         print("-" * 50)
-        sample = conversations[0]
+        sample = samples[0]
         print(f"Name: {sample.name}")
         print(f"Diagnosis: {sample.diagnosis}")
         print(f"Structural signature: {sample.structural_signature}")
+        if hasattr(sample, 'data_type'):
+            print(f"Data type: {sample.data_type}")
         print(f"\nContent (first 500 chars):")
         print(sample.content[:500])
     
@@ -77,7 +107,7 @@ def cmd_generate(args):
 
 
 def cmd_analyze(args):
-    """Analyze conversations with structural and semantic graphs."""
+    """Analyze conversations/monologues with structural and semantic graphs."""
     from psygraphs.analysis import (
         analyze_conversation,
         compare_disorders,
@@ -85,60 +115,89 @@ def cmd_analyze(args):
         export_analysis,
     )
     from psygraphs.structural.speech_graph import SpeechGraphConfig
+    from psygraphs.utils.detect_mode import detect_data_mode, get_content_type_hint
     
-    # Load conversations
+    # Load conversations/monologues
     input_path = Path(args.input)
-    conversations = []
+    samples = []
     
     if input_path.is_file():
         # Single JSON file
         with open(input_path) as f:
             data = json.load(f)
             if isinstance(data, list):
-                conversations = data
+                samples = data
             else:
-                conversations = [data]
+                samples = [data]
     elif input_path.is_dir():
         # Directory of JSON files
         for json_file in input_path.glob("*.json"):
             with open(json_file) as f:
                 data = json.load(f)
                 if isinstance(data, list):
-                    conversations.extend(data)
+                    samples.extend(data)
                 else:
-                    conversations.append(data)
+                    samples.append(data)
     else:
         print(f"Input not found: {input_path}")
         return 1
     
-    if not conversations:
-        print("No conversations found")
+    if not samples:
+        print("No samples found")
         return 1
     
-    # Build structural config from CLI flags
-    struct_config = SpeechGraphConfig(
-        lemmatize=getattr(args, 'lemmatize', False),
-        retain_interjections=not getattr(args, 'no_retain_interjections', False),
-        remove_stopwords=getattr(args, 'remove_stopwords', False),
-        exclude_speakers=[
-            "Dr.", "Doctor", "Interviewer", "Clinician",
-            "Therapist", "Todd Grande", "Dr. Todd Grande", "Dr. Williams",
-        ],
-    )
+    # Get mode setting
+    mode_setting = getattr(args, 'mode', 'auto')
     
-    print(f"Analyzing {len(conversations)} conversations...")
+    print(f"Analyzing {len(samples)} samples...")
+    print(f"  Mode: {mode_setting}")
     if not args.structural_only:
         # Check which provider will be used
         from psygraphs.semantic.extractor import GROQ_API_KEY
         provider = "Groq" if GROQ_API_KEY else "Ollama (local)"
         print(f"  LLM Provider: {provider}")
-        print()
+    print()
     
-    # Analyze each conversation
+    # Analyze each sample
     results = []
-    for i, conv in enumerate(conversations):
-        name = conv.get('name', f'conv_{i}')
-        print(f"  [{i+1}/{len(conversations)}] {name}")
+    for i, conv in enumerate(samples):
+        name = conv.get('name', f'sample_{i}')
+        content = conv.get('content', '')
+        
+        # Determine mode for this sample
+        if mode_setting == 'auto':
+            detected_mode = detect_data_mode(content)
+            content_type = get_content_type_hint(content) if detected_mode == 'monologue' else None
+        elif mode_setting == 'monologue':
+            detected_mode = 'monologue'
+            content_type = conv.get('data_type', get_content_type_hint(content))
+        else:
+            detected_mode = 'conversation'
+            content_type = None
+        
+        mode_indicator = f"[{detected_mode}]" if mode_setting == 'auto' else ""
+        print(f"  [{i+1}/{len(samples)}] {name} {mode_indicator}")
+        
+        # Build structural config based on detected mode
+        if detected_mode == 'monologue':
+            # No speaker exclusion for monologues
+            struct_config = SpeechGraphConfig(
+                lemmatize=getattr(args, 'lemmatize', False),
+                retain_interjections=not getattr(args, 'no_retain_interjections', False),
+                remove_stopwords=getattr(args, 'remove_stopwords', False),
+                exclude_speakers=[],  # No speaker exclusion for monologues
+            )
+        else:
+            # Conversation mode: exclude clinician speakers
+            struct_config = SpeechGraphConfig(
+                lemmatize=getattr(args, 'lemmatize', False),
+                retain_interjections=not getattr(args, 'no_retain_interjections', False),
+                remove_stopwords=getattr(args, 'remove_stopwords', False),
+                exclude_speakers=[
+                    "Dr.", "Doctor", "Interviewer", "Clinician",
+                    "Therapist", "Todd Grande", "Dr. Todd Grande", "Dr. Williams",
+                ],
+            )
         
         try:
             metrics = analyze_conversation(
@@ -148,6 +207,8 @@ def cmd_analyze(args):
                 window_size=getattr(args, 'window_size', 30),
                 step_size=getattr(args, 'window_step', 1),
                 config=struct_config,
+                mode=detected_mode,
+                content_type=content_type or "speech sample",
             )
             results.append(metrics)
             
@@ -160,7 +221,7 @@ def cmd_analyze(args):
                 
                 # Rate limit delay for Groq API (12k tokens/min limit on free tier)
                 # Need ~15s between requests to stay under limit
-                if metrics.llm_provider == "groq" and i < len(conversations) - 1:
+                if metrics.llm_provider == "groq" and i < len(samples) - 1:
                     time.sleep(15)  # Wait 15 seconds between requests
                     
         except Exception as e:
@@ -443,17 +504,25 @@ def cmd_visualize(args):
                 convs_by_name[name] = c
     
     if convs_by_name:
+        from psygraphs.utils.detect_mode import detect_data_mode
+        
         matched = []
         for m in results:
             c = convs_by_name.get(m.name)
             if not c:
                 continue
             matched.append(c)
+            
+            # Detect if monologue - don't exclude clinician for monologue data
+            content = c.get("content", "")
+            is_monologue = detect_data_mode(content) == "monologue"
+            
             png = out_dir / f"{m.name}_speech_graph.png"
             visualize_speech_graph(
-                c["content"],
+                content,
                 title=f"{m.name} — {m.diagnosis}",
                 output_path=str(png),
+                exclude_clinician=not is_monologue,  # False for monologue
             )
             generated.append(png.name)
         if matched:
@@ -587,7 +656,7 @@ def main():
     # Generate command
     gen_parser = subparsers.add_parser(
         "generate",
-        help="Generate synthetic conversation data",
+        help="Generate synthetic conversation or monologue data",
     )
     gen_parser.add_argument(
         "--disorder", "-d",
@@ -596,14 +665,20 @@ def main():
         help="Disorder type to generate",
     )
     gen_parser.add_argument(
+        "--type", "-t",
+        choices=["conversation", "dream_report", "picture_description"],
+        default="conversation",
+        help="Type of data to generate (default: conversation)",
+    )
+    gen_parser.add_argument(
         "--count", "-n",
         type=int,
         default=5,
-        help="Number of conversations to generate",
+        help="Number of samples to generate",
     )
     gen_parser.add_argument(
         "--output", "-o",
-        default="data/synthetic",
+        default="data/dialogue",
         help="Output directory",
     )
     gen_parser.add_argument(
@@ -616,16 +691,22 @@ def main():
     # Analyze command
     analyze_parser = subparsers.add_parser(
         "analyze",
-        help="Analyze conversations with structural and semantic graphs",
+        help="Analyze conversations/monologues with structural and semantic graphs",
     )
     analyze_parser.add_argument(
         "--input", "-i",
         required=True,
-        help="Input file or directory of JSON conversations",
+        help="Input file or directory of JSON samples",
     )
     analyze_parser.add_argument(
         "--output", "-o",
         help="Output JSON file for results",
+    )
+    analyze_parser.add_argument(
+        "--mode", "-m",
+        choices=["auto", "conversation", "monologue"],
+        default="auto",
+        help="Analysis mode: auto-detect, force conversation, or force monologue (default: auto)",
     )
     analyze_parser.add_argument(
         "--structural-only",

@@ -143,7 +143,7 @@ class DepressionGenerator(ConversationGenerator):
 
 def generate_depression_conversations(
     count: int = 5,
-    name_prefix: str = "depression_synthetic",
+    name_prefix: str = "depression",
 ) -> list[Conversation]:
     """Generate multiple depression conversations."""
     generator = DepressionGenerator()

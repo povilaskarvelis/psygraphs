@@ -277,12 +277,14 @@ def analyze_transcript(
     window_size: int = 30,
     step_size: int = 1,
     config: Optional[SpeechGraphConfig] = None,
+    mode: str = "conversation",
+    content_type: str = "speech sample",
 ) -> CombinedMetrics:
     """
     Perform complete analysis on a transcript.
     
-    This is the main entry point for analyzing clinical conversations,
-    computing both structural and semantic metrics.
+    This is the main entry point for analyzing clinical conversations
+    or monologues, computing both structural and semantic metrics.
     
     Args:
         text: Transcript text (can include speaker labels)
@@ -294,6 +296,8 @@ def analyze_transcript(
         window_size: Words per window (when windowed)
         step_size: Word step between windows (when windowed)
         config: Structural graph config (uses exclude_clinician default if None)
+        mode: "conversation" for multi-speaker data, "monologue" for single-speaker
+        content_type: Type of content for monologue mode (e.g., "dream report")
         
     Returns:
         CombinedMetrics with all computed values
@@ -311,7 +315,10 @@ def analyze_transcript(
     )
     
     # Build structural graph
-    if exclude_clinician:
+    # For monologue mode, don't use patient extraction (no speaker filtering)
+    if mode == "monologue":
+        graph = build_speech_graph(text, config=cfg)
+    elif exclude_clinician:
         graph = build_patient_speech_graph(text, config=cfg)
     else:
         graph = build_speech_graph(text, config=cfg)
@@ -331,7 +338,11 @@ def analyze_transcript(
     
     # Compute semantic metrics (if enabled)
     if extract_semantic:
-        extraction = extract_entities(text)
+        extraction = extract_entities(
+            text,
+            mode=mode,
+            content_type=content_type,
+        )
         if extraction.error:
             result.extraction_error = extraction.error
         else:
@@ -353,9 +364,11 @@ def analyze_conversation(
     window_size: int = 30,
     step_size: int = 1,
     config: Optional[SpeechGraphConfig] = None,
+    mode: str = "conversation",
+    content_type: str = "speech sample",
 ) -> CombinedMetrics:
     """
-    Analyze a conversation in the standard dictionary format.
+    Analyze a conversation or monologue in the standard dictionary format.
     
     Args:
         conversation: Dict with 'name', 'content', 'diagnosis'
@@ -364,6 +377,8 @@ def analyze_conversation(
         window_size: Words per window (when windowed)
         step_size: Word step between windows (when windowed)
         config: Structural graph config (optional)
+        mode: "conversation" for multi-speaker data, "monologue" for single-speaker
+        content_type: Type of content for monologue mode (e.g., "dream report")
         
     Returns:
         CombinedMetrics with all computed values
@@ -377,6 +392,8 @@ def analyze_conversation(
         window_size=window_size,
         step_size=step_size,
         config=config,
+        mode=mode,
+        content_type=content_type,
     )
 
 
