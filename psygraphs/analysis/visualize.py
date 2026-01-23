@@ -267,8 +267,8 @@ def visualize_metrics_summary(
     width = 0.15
     struct_metrics = ["avg_lcc_ratio", "avg_lsc_ratio", "avg_l2_ratio", "avg_l3_ratio", "avg_modularity"]
     struct_labels = ["LCC", "LSC", "L2", "L3", "Modularity"]
-    # Structural: Vibrant distinct colors (no similar adjacent)
-    struct_colors = ['#2E75B6', '#4A7C59', '#1F4788', '#C55A11', '#7030A0']
+    # Structural: Vibrant distinct colors (no similar adjacent - separated blues and green)
+    struct_colors = ['#2E75B6', '#C55A11', '#1F4788', '#7030A0', '#4A7C59']
     
     ax_struct = axes[0]
     for i, (key, label) in enumerate(zip(struct_metrics, struct_labels)):
