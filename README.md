@@ -157,3 +157,25 @@ ollama serve && ollama list
 # Clear Neo4j database
 python -c "from neo4j import GraphDatabase; d=GraphDatabase.driver('bolt://localhost:7687',auth=('neo4j','password123')); d.session().run('MATCH (n) DETACH DELETE n'); print('Cleared')"
 ```
+
+---
+
+## Example Visualizations
+
+### Metrics Summary
+
+Comparison of structural and semantic metrics across disorders:
+
+![Metrics Summary](images/metrics_summary_example.png)
+
+### Structural Speech Graph
+
+Example word-transition network visualization:
+
+![Structural Graph](images/structural_example.png)
+
+### Semantic Knowledge Graph
+
+Entity-relationship network in Neo4j:
+
+![Semantic Graph](images/semantic_example.png)
